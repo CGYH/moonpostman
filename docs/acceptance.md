@@ -48,6 +48,42 @@ inputs, not skipped checks. Every `test` step executes compiled test binaries.
 The native run links the C runtime shipped with the toolchain and builds the
 test libraries `src.internal_test.lib` and `src.blackbox_test.lib`.
 
+## Stage 1 — property infrastructure
+
+Scope: `PropertyBase`, `Property`, `PropertyList`, `MutationTracker` and the
+variable substitution engine they depend on. Later object-model types are not
+part of this stage.
+
+Procedure identical to stage 0: `_build/` removed first, commands run in the
+listed order, 17 steps, every step exit 0.
+
+| # | Command | Exit code | Observed output |
+| --- | --- | --- | --- |
+| 1 | `moon version --all` | 0 | `moon`, `moonc`, `moonrun` versions above |
+| 2 | `moonc -v` | 0 | `v1.0.0-rc1+3c0520448 (2026-11-26)` |
+| 3 | `moon update` | 0 | `Registry index updated successfully` / `Symbols updated successfully` |
+| 4 | `moon fmt --check` | 0 | no formatting differences |
+| 5 | `moon check --target all --deny-warn` | 0 | `Finished. moon: ran 18 tasks, now up to date` |
+| 6 | `moon build --target wasm --deny-warn` | 0 | `Finished. moon: ran 2 tasks, now up to date` |
+| 7 | `moon check --target wasm --deny-warn` | 0 | `Finished. moon: no work to do` |
+| 8 | `moon test --target wasm --deny-warn` | 0 | `Total tests: 149, passed: 149, failed: 0.` |
+| 9 | `moon build --target wasm-gc --deny-warn` | 0 | `Finished. moon: ran 2 tasks, now up to date` |
+| 10 | `moon check --target wasm-gc --deny-warn` | 0 | `Finished. moon: no work to do` |
+| 11 | `moon test --target wasm-gc --deny-warn` | 0 | `Total tests: 149, passed: 149, failed: 0.` |
+| 12 | `moon build --target js --deny-warn` | 0 | `Finished. moon: ran 2 tasks, now up to date` |
+| 13 | `moon check --target js --deny-warn` | 0 | `Finished. moon: no work to do` |
+| 14 | `moon test --target js --deny-warn` | 0 | `Total tests: 149, passed: 149, failed: 0.` |
+| 15 | `moon build --target native --deny-warn` | 0 | `Finished. moon: ran 2 tasks, now up to date` |
+| 16 | `moon check --target native --deny-warn` | 0 | `Finished. moon: no work to do` |
+| 17 | `moon test --target native --deny-warn` | 0 | `Total tests: 149, passed: 149, failed: 0.` |
+
+Steps 7, 10, 13 and 16 report `no work to do` because step 5 already checked all
+four backends on the same inputs; these are cache hits, not skipped checks.
+
+`PropertyList::remove_item` and the `assimilate` failure path for members that
+cannot update now have dedicated assertions (`property_list_test.mbt:577` and
+`:604`); the earlier gap is closed.
+
 ## Test inventory
 
 | File | Tests | Contract covered |
@@ -55,7 +91,11 @@ test libraries `src.internal_test.lib` and `src.blackbox_test.lib`.
 | `src/metadata_test.mbt` | 2 | schema URL and format version stay consistent |
 | `src/text_test.mbt` | 5 | Unicode code point counting, ASCII detection |
 | `src/json_canonical_test.mbt` | 10 | key ordering, nesting, scalars, escaping, repeatability, parse round trip |
-| **Total** | **17** | |
+| `src/property/property_base_test.mbt` | 26 | meta extraction, parent chain and list-skip, plural serialisation, field omission |
+| `src/property/property_test.mbt` | 41 | id priority, description reuse, variable resolution, 19-pass substitution, array variable definitions, field retention |
+| `src/property/property_list_test.mbt` | 43 | index consistency, removal and unlinking, multi-value aggregation, assimilate, toString fallbacks |
+| `src/property/mutation_tracker_test.mbt` | 22 | compaction, application order, rejection of malformed mutations |
+| **Total** | **149** | |
 
 ## Determinism
 
@@ -66,8 +106,7 @@ text is unchanged, and re-encodes a parsed document to the same text.
 
 ## Not covered by this record
 
-- the Collection, ItemGroup, Variable and auth object models;
-- migration of the reference implementation's unit tests and fixtures;
+- the Variable, VariableScope, Collection, ItemGroup and auth object models;
 - continuous integration;
 - publication to a package registry, and installation from it.
 
