@@ -210,6 +210,14 @@ pub fn Script::to_json(self : Script) -> Json {
 }
 
 ///|
+pub impl @property.PropertyOwner for Script with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl @property.PropertyOwner for Script with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.property)
 }

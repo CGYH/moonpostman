@@ -691,6 +691,14 @@ pub fn[T] PropertyList::reference_count(
 }
 
 ///|
+pub impl[T : PropertyItem] PropertyOwner for PropertyList[T] with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl[T : PropertyItem] PropertyOwner for PropertyList[T] with fn owner_uid(
   self,
 ) {

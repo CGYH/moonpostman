@@ -344,6 +344,14 @@ pub impl @property.VariableSource for VariableList with fn variable_lookup(
 }
 
 ///|
+pub impl @property.PropertyOwner for VariableList with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl @property.PropertyOwner for VariableList with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.items)
 }

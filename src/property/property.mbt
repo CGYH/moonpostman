@@ -540,6 +540,11 @@ pub fn Property::find_parent_containing_key(
 }
 
 ///|
+pub impl PropertyOwner for Property with fn owner_event_listeners(_self, _name) {
+  []
+}
+
+///|
 pub impl PropertyOwner for Property with fn owner_uid(self) {
   self.uid
 }

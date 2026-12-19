@@ -171,6 +171,14 @@ pub fn Header::unparse(headers : Array[Header], separator? : String) -> String {
 }
 
 ///|
+pub impl @property.PropertyOwner for Header with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl @property.PropertyOwner for Header with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.property)
 }

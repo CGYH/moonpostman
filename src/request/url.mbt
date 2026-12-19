@@ -490,6 +490,14 @@ pub fn Url::to_json(self : Url) -> Json {
 }
 
 ///|
+pub impl @property.PropertyOwner for Url with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl @property.PropertyOwner for Url with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.base)
 }

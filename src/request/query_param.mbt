@@ -233,6 +233,14 @@ fn variable_at(text : String, start : Int32) -> Int32? {
 }
 
 ///|
+pub impl @property.PropertyOwner for QueryParam with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl @property.PropertyOwner for QueryParam with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.property)
 }

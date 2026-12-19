@@ -11,6 +11,7 @@ pub(open) trait PropertyOwner {
   fn owner_lookup(Self, String) -> Json?
   fn owner_variables(Self) -> &VariableSource?
   fn owner_remove_member(Self, &PropertyOwner) -> Unit
+  fn owner_event_listeners(Self, String) -> Array[Json]
 }
 
 ///|
@@ -409,6 +410,14 @@ pub impl PropertyOwner for PropertyBase with fn owner_lookup(_self, _key) {
 ///|
 pub impl PropertyOwner for PropertyBase with fn owner_variables(_self) {
   None
+}
+
+///|
+pub impl PropertyOwner for PropertyBase with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
 }
 
 ///|

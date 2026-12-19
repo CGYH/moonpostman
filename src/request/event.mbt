@@ -75,6 +75,11 @@ pub fn Event::script(self : Event) -> Script? {
 }
 
 ///|
+pub fn Event::is_disabled(self : Event) -> Bool {
+  self.property.is_disabled()
+}
+
+///|
 pub fn Event::id(self : Event) -> String? {
   self.property.id()
 }
@@ -100,6 +105,14 @@ pub fn Event::to_json(self : Event) -> Json {
     None => ()
   }
   Json::object(fields)
+}
+
+///|
+pub impl @property.PropertyOwner for Event with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
 }
 
 ///|
@@ -145,4 +158,38 @@ pub impl @property.PropertyOwner for Event with fn owner_remove_member(
   target,
 ) {
   @property.PropertyOwner::owner_remove_member(self.property, target)
+}
+
+///|
+pub impl @property.PropertyItem for Event with fn item_index_value(self, key) {
+  match key {
+    "id" => self.property.id()
+    "listen" => self.listen_name
+    _ => @property.PropertyItem::item_index_value(self.property, key)
+  }
+}
+
+///|
+pub impl @property.PropertyItem for Event with fn item_value(self) {
+  self.to_json()
+}
+
+///|
+pub impl @property.PropertyItem for Event with fn item_json(self) {
+  self.to_json()
+}
+
+///|
+pub impl @property.PropertyItem for Event with fn item_disabled(self) {
+  self.is_disabled()
+}
+
+///|
+pub impl @property.PropertyItem for Event with fn item_supports_update(_self) {
+  true
+}
+
+///|
+pub impl @property.PropertyItem for Event with fn item_update(self, source) {
+  self.update(source.to_json())
 }

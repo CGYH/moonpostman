@@ -87,6 +87,14 @@ impl @property.PropertyOwner for TestOwner with fn owner_variables(self) {
 }
 
 ///|
+impl @property.PropertyOwner for TestOwner with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 impl @property.PropertyOwner for TestOwner with fn owner_remove_member(
   _self,
   _target,

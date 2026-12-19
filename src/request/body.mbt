@@ -354,6 +354,14 @@ pub fn RequestBody::to_json(self : RequestBody) -> Json {
 }
 
 ///|
+pub impl @property.PropertyOwner for RequestBody with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl @property.PropertyOwner for RequestBody with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.base)
 }

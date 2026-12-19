@@ -361,6 +361,14 @@ pub impl @property.MutationTarget for VariableScope with fn apply_mutation(
 }
 
 ///|
+pub impl @property.PropertyOwner for VariableScope with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl @property.PropertyOwner for VariableScope with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.property)
 }

@@ -272,6 +272,14 @@ pub fn RequestAuth::to_json(self : RequestAuth) -> Json {
 }
 
 ///|
+pub impl @property.PropertyOwner for RequestAuth with fn owner_event_listeners(
+  _self,
+  _name,
+) {
+  []
+}
+
+///|
 pub impl @property.PropertyOwner for RequestAuth with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.property)
 }
