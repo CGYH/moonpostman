@@ -125,6 +125,24 @@ cases are differences because the tests use reduced-size linear inputs rather
 than the upstream sizes or timing contract. No faker, JavaScript execution,
 network transport or real OAuth flow is included.
 
+## Stage 4 — authentication, scripts and events
+
+Scope: `RequestAuth` with standard v2.1 type identifiers and custom type
+preservation, plus `Script` and `Event` as data models. Authentication flows,
+JavaScript execution and network transport are not performed.
+
+`moon fmt --check`, `moon check --target all --deny-warn`, and build, check and
+test for wasm, wasm-gc, js and native all exited 0. Every target reported:
+
+```
+Total tests: 252, passed: 252, failed: 0.
+```
+
+The private ledger at `work/phase4/ledger.md` accounts for all 58 upstream
+declarations: 51 MIGRATED and 7 DIFFERENT. Differences are limited to dynamic
+JavaScript calling conventions, prototype checks, a deprecated API and typed
+parent values; each has a concrete reason rather than a pass claim.
+
 ## Test inventory
 
 | File | Tests | Contract covered |
@@ -141,7 +159,8 @@ network transport or real OAuth flow is included.
 | `src/request/header_test.mbt` | 9 | header parsing, folding, list construction, unparse and UTF-16 size |
 | `src/request/query_test.mbt` | 20 | query integrity, reserved characters, form metadata and all body modes |
 | `src/request/url_test.mbt` | 20 | URL decomposition, variables, query editing, serialisation and linear long inputs |
-| **Total** | **236** | |
+| `src/request/auth_script_test.mbt` | 16 | auth selection and updates, script source/id/src, event replacement and JSON |
+| **Total** | **252** | |
 
 ## Determinism
 

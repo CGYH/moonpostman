@@ -183,6 +183,11 @@ pub fn Property::id(self : Property) -> String? {
 }
 
 ///|
+pub fn Property::set_id(self : Property, id : String?) -> Unit {
+  self.id_value = id
+}
+
+///|
 pub fn Property::name(self : Property) -> String? {
   self.name_value
 }
