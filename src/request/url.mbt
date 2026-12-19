@@ -205,6 +205,14 @@ pub fn Url::port(self : Url) -> Json? {
 }
 
 ///|
+pub fn Url::port_text(self : Url) -> String? {
+  match self.port_value {
+    Some(value) => Some(@variable.js_string(value))
+    None => None
+  }
+}
+
+///|
 pub fn Url::path(self : Url) -> Array[String]? {
   self.path_value
 }

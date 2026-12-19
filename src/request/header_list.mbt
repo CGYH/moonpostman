@@ -78,6 +78,19 @@ pub fn HeaderList::one(self : HeaderList, key : String) -> Header? {
 }
 
 ///|
+pub fn HeaderList::get(self : HeaderList, key : String) -> String? {
+  match self.one(key) {
+    Some(header) =>
+      match header.value() {
+        Some(Json::String(value)) => Some(value)
+        Some(value) => Some(@variable.js_string(value))
+        None => None
+      }
+    None => None
+  }
+}
+
+///|
 pub fn HeaderList::add(self : HeaderList, header : Header) -> Unit {
   self.items.add(header)
 }

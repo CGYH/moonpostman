@@ -144,6 +144,27 @@ The private ledgers at `work/phase4/ledger.md` and
 JavaScript calling conventions, prototype checks, a deprecated API and typed
 parent values; each has a concrete reason rather than a pass claim.
 
+## Stage 5 — content types, matching and responses
+
+Scope: `Description`, `Version`, `Cookie`/`CookieList`, `Certificate`/`CertificateList`,
+`ProxyConfig`/`ProxyConfigList`, `UrlMatchPattern`/`UrlMatchPatternList` and
+`Response`, including content metadata, byte streams, size and timing helpers.
+`Response.originalRequest` remains raw JSON until the Request model is built.
+
+`moon fmt --check`, `moon check --target all --deny-warn`, and build, check and
+test for wasm, wasm-gc, js and native all exited 0. Every target reported:
+
+```
+Total tests: 282, passed: 282, failed: 0.
+```
+
+The private ledger at `work/phase5/ledger.md` accounts for all 341 upstream
+declarations: 266 MIGRATED, 66 DIFFERENT and 9 OUT_OF_SCOPE. Differences cover
+JavaScript dynamic/prototype behavior, native Date/Buffer forms, raw regular
+expression security cases and deferred Request conversion. Network transport,
+Node request/file-system integration and native multi-byte iconv behavior are
+not performed by this package.
+
 ## Test inventory
 
 | File | Tests | Contract covered |
@@ -162,7 +183,9 @@ parent values; each has a concrete reason rather than a pass claim.
 | `src/request/url_test.mbt` | 20 | URL decomposition, variables, query editing, serialisation and linear long inputs |
 | `src/request/auth_script_test.mbt` | 16 | auth selection and updates, script source/id/src, event replacement and JSON |
 | `src/request/event_list_test.mbt` | 3 | listener filtering, disabled events, inheritance order and JSON editing |
-| **Total** | **255** | |
+| `src/request/content_test.mbt` | 16 | matching, cookie/version, certificate/proxy and encoding behavior |
+| `src/request/response_test.mbt` | 11 | response streams, sizes, timing, MIME and content disposition |
+| **Total** | **282** | |
 
 ## Determinism
 

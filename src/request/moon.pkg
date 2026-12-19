@@ -1,4 +1,5 @@
 import {
   "moonpostman/src/property",
   "moonpostman/src/variable",
+  "moonbitlang/core/json",
 }
