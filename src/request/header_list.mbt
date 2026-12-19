@@ -1,0 +1,148 @@
+///|
+pub struct HeaderList {
+  items : @property.PropertyList[Header]
+}
+
+///|
+pub fn HeaderList::new(
+  parent? : &@property.PropertyOwner,
+  headers? : Array[Header],
+) -> HeaderList {
+  {
+    items: @property.PropertyList::new(
+      parent?,
+      options=@property.ListOptions::new(
+        index_key="key",
+        case_insensitive=true,
+        allows_multiple_values=true,
+      ),
+      populate=headers.unwrap_or([]),
+    ),
+  }
+}
+
+///|
+pub fn HeaderList::parse(
+  text : String,
+  parent? : &@property.PropertyOwner,
+) -> HeaderList {
+  let headers : Array[Header] = []
+  for definition in Header::parse(text) {
+    headers.push(Header::new(definition))
+  }
+  HeaderList::new(headers~, parent?)
+}
+
+///|
+pub fn HeaderList::from_json(
+  values : Array[Json],
+  parent? : &@property.PropertyOwner,
+) -> HeaderList {
+  let headers : Array[Header] = []
+  for value in values {
+    match value {
+      Json::String(text) => headers.push(Header::from_text(text))
+      _ => headers.push(Header::new(value))
+    }
+  }
+  HeaderList::new(headers~, parent?)
+}
+
+///|
+pub fn HeaderList::from_object(
+  values : Map[String, Json],
+  parent? : &@property.PropertyOwner,
+) -> HeaderList {
+  let headers : Array[Header] = []
+  values.each(fn(key, value) {
+    headers.push(
+      Header::new(Json::object({ "key": Json::string(key), "value": value })),
+    )
+  })
+  HeaderList::new(headers~, parent?)
+}
+
+///|
+pub fn HeaderList::count(self : HeaderList) -> Int32 {
+  self.items.count()
+}
+
+///|
+pub fn HeaderList::all(self : HeaderList) -> Array[Header] {
+  self.items.all()
+}
+
+///|
+pub fn HeaderList::one(self : HeaderList, key : String) -> Header? {
+  self.items.one(key)
+}
+
+///|
+pub fn HeaderList::add(self : HeaderList, header : Header) -> Unit {
+  self.items.add(header)
+}
+
+///|
+pub fn HeaderList::to_json(self : HeaderList) -> Json {
+  self.items.to_json()
+}
+
+///|
+pub fn HeaderList::to_string(self : HeaderList, separator? : String) -> String {
+  Header::unparse(self.items.all(), separator?)
+}
+
+///|
+pub fn HeaderList::content_size(self : HeaderList) -> Int32 {
+  if self.count() == 0 {
+    0
+  } else {
+    self.to_string().length().to_int()
+  }
+}
+
+///|
+pub fn HeaderList::inner(self : HeaderList) -> @property.PropertyList[Header] {
+  self.items
+}
+
+///|
+pub impl @property.PropertyOwner for HeaderList with fn owner_uid(self) {
+  @property.PropertyOwner::owner_uid(self.items)
+}
+
+///|
+pub impl @property.PropertyOwner for HeaderList with fn owner_raw_parent(self) {
+  @property.PropertyOwner::owner_raw_parent(self.items)
+}
+
+///|
+pub impl @property.PropertyOwner for HeaderList with fn owner_set_parent(
+  self,
+  parent,
+) {
+  @property.PropertyOwner::owner_set_parent(self.items, parent)
+}
+
+///|
+pub impl @property.PropertyOwner for HeaderList with fn owner_is_list(_self) {
+  true
+}
+
+///|
+pub impl @property.PropertyOwner for HeaderList with fn owner_lookup(self, key) {
+  @property.PropertyOwner::owner_lookup(self.items, key)
+}
+
+///|
+pub impl @property.PropertyOwner for HeaderList with fn owner_variables(_self) {
+  None
+}
+
+///|
+pub impl @property.PropertyOwner for HeaderList with fn owner_remove_member(
+  self,
+  target,
+) {
+  @property.PropertyOwner::owner_remove_member(self.items, target)
+}

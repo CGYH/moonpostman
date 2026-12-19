@@ -105,6 +105,26 @@ The separate upstream migration ledger records 166 declarations, including one
 upstream-skipped case and the typed-model differences; it is not equated with
 this runtime test count.
 
+## Stage 3 — request primitives and URL
+
+Scope: `Header`, `HeaderList`, `QueryParam`, `FormParam`, `RequestBody` and
+`Url`, including parsing, serialisation, query editing and path variables.
+This is a typed model: JavaScript prototype checks and runtime mutation of a
+field into an unrelated type are recorded as differences, not passed tests.
+
+`moon fmt --check`, `moon check --target all --deny-warn`, and build, check and
+test for wasm, wasm-gc, js and native all exited 0. Every target reported:
+
+```
+Total tests: 236, passed: 236, failed: 0.
+```
+
+The private ledger at `work/phase3/ledger.md` accounts for all 274 upstream
+declarations: 242 MIGRATED, 31 DIFFERENT and 1 UPSTREAM_SKIPPED. Seven ReDoS
+cases are differences because the tests use reduced-size linear inputs rather
+than the upstream sizes or timing contract. No faker, JavaScript execution,
+network transport or real OAuth flow is included.
+
 ## Test inventory
 
 | File | Tests | Contract covered |
@@ -118,7 +138,10 @@ this runtime test count.
 | `src/property/mutation_tracker_test.mbt` | 22 | compaction, application order, rejection of malformed mutations |
 | `src/variable/variable_test.mbt` | 18 | scalar and container conversions, metadata, type recasting, JSON round trip |
 | `src/variable/variable_list_test.mbt` | 20 | list synchronisation, layered precedence, prefix, disabled values, mutation replay |
-| **Total** | **187** | |
+| `src/request/header_test.mbt` | 9 | header parsing, folding, list construction, unparse and UTF-16 size |
+| `src/request/query_test.mbt` | 20 | query integrity, reserved characters, form metadata and all body modes |
+| `src/request/url_test.mbt` | 20 | URL decomposition, variables, query editing, serialisation and linear long inputs |
+| **Total** | **236** | |
 
 ## Determinism
 
