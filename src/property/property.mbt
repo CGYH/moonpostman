@@ -18,6 +18,7 @@ pub struct Property {
   mut description_value : Description?
   extra : Map[String, Json]
   mut variables_ref : &VariableSource?
+  mut variable_definitions : Array[Json]?
 }
 
 ///|
@@ -31,6 +32,7 @@ pub fn Property::empty() -> Property {
     description_value: None,
     extra: Map([]),
     variables_ref: None,
+    variable_definitions: None,
   }
 }
 
@@ -145,6 +147,7 @@ fn Property::initialize(
               _ => ()
             }
           }
+          self.variable_definitions = Some(items)
           self.variables_ref = Some(VariableSnapshot::new(variables))
         }
         _ => ()
@@ -288,6 +291,11 @@ pub fn Property::field(self : Property, key : String) -> Json? {
         Some(description) => Some(description.to_json())
         None => None
       }
+    "variable" =>
+      match self.variable_definitions {
+        Some(items) => Some(Json::array(items))
+        None => self.extra.get(key)
+      }
     "_" => {
       let meta : Map[String, Json] = Map([])
       self.base.meta_map.each(fn(name, value) {
@@ -351,6 +359,11 @@ pub fn Property::to_json(self : Property) -> Json {
       fields.push(JsonField::new(key, Some(value)))
     }
   })
+  match self.variable_definitions {
+    Some(items) =>
+      fields.push(JsonField::new("variable", Some(Json::array(items))))
+    None => ()
+  }
   PropertyBase::serialize_fields(fields)
 }
 

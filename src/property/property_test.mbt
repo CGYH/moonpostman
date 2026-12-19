@@ -745,7 +745,7 @@ test "Property adapts array variable definitions into a variable source" {
   let resolved = property.to_object_resolved()
   assert_eq(object_text(resolved, "url"), "second-x")
   assert_false(@property.json_object_has(resolved, "variable"))
-  assert_false(@property.json_object_has(property.to_json(), "variable"))
+  assert_true(@property.json_object_has(property.to_json(), "variable"))
 }
 
 ///|

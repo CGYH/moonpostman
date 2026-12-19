@@ -12,6 +12,13 @@ pub fn IdSource::new() -> IdSource {
 }
 
 ///|
+/// Starts a deterministic source at `seed`. This is used when IDs must remain
+/// unique within a process while tests can still inject a fixed starting point.
+pub fn IdSource::from_seed(seed : Int32) -> IdSource {
+  { counter: seed, }
+}
+
+///|
 pub fn IdSource::next(self : IdSource) -> String {
   self.counter += 1
   "00000000-0000-4000-8000-" + hex_digits(self.counter, 12)

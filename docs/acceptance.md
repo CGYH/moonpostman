@@ -84,6 +84,27 @@ four backends on the same inputs; these are cache hits, not skipped checks.
 cannot update now have dedicated assertions (`property_list_test.mbt:577` and
 `:604`); the earlier gap is closed.
 
+## Stage 2 — variables and layered scopes
+
+Scope: `Variable`, `VariableList`, `VariableScope`, their typed conversions,
+layered lookup, mutation replay and JSON representation. Faker generation is
+outside the package; unresolved dynamic tokens remain unchanged.
+
+Procedure identical to stage 1: `_build/` removed first, then version, update,
+format, all-target check and per-target build/check/test. All 17 steps exited 0.
+Each of wasm, wasm-gc, js and native reported:
+
+```
+Total tests: 187, passed: 187, failed: 0.
+```
+
+The 149 stage 0 and stage 1 tests remain passing. Stage 2 adds 38 test blocks
+covering typed conversion, duplicate/disabled variables, prefix handling,
+layer precedence, object synchronisation, mutation replay and serialisation.
+The separate upstream migration ledger records 166 declarations, including one
+upstream-skipped case and the typed-model differences; it is not equated with
+this runtime test count.
+
 ## Test inventory
 
 | File | Tests | Contract covered |
@@ -95,7 +116,9 @@ cannot update now have dedicated assertions (`property_list_test.mbt:577` and
 | `src/property/property_test.mbt` | 41 | id priority, description reuse, variable resolution, 19-pass substitution, array variable definitions, field retention |
 | `src/property/property_list_test.mbt` | 43 | index consistency, removal and unlinking, multi-value aggregation, assimilate, toString fallbacks |
 | `src/property/mutation_tracker_test.mbt` | 22 | compaction, application order, rejection of malformed mutations |
-| **Total** | **149** | |
+| `src/variable/variable_test.mbt` | 18 | scalar and container conversions, metadata, type recasting, JSON round trip |
+| `src/variable/variable_list_test.mbt` | 20 | list synchronisation, layered precedence, prefix, disabled values, mutation replay |
+| **Total** | **187** | |
 
 ## Determinism
 
@@ -106,7 +129,7 @@ text is unchanged, and re-encodes a parsed document to the same text.
 
 ## Not covered by this record
 
-- the Variable, VariableScope, Collection, ItemGroup and auth object models;
+- the Collection, ItemGroup and auth object models;
 - continuous integration;
 - publication to a package registry, and installation from it.
 
