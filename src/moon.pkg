@@ -1,3 +1,12 @@
 import {
   "moonbitlang/core/json",
+}
+
+import {
+  "moonpostman/src/request",
+}
+
+import {
+  "moonpostman/src/property",
+  "moonpostman/src/variable",
 } for "test"

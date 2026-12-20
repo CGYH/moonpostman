@@ -2,11 +2,12 @@
 pub struct Description {
   mut content_value : Json?
   mut mime_type : String?
+  extra : Map[String, Json]
 }
 
 ///|
 pub fn Description::new(definition : Json) -> Description {
-  let description = { content_value: None, mime_type: None, }
+  let description = { content_value: None, mime_type: None, extra: Map([]), }
   if @property.json_truthy(definition) {
     description.update(definition)
   }
@@ -18,6 +19,7 @@ pub fn Description::from_text(content : String, type_? : String) -> Description 
   let description = {
     content_value: Some(Json::string(content)),
     mime_type: Some(type_.unwrap_or("text/plain")),
+    extra: Map([]),
   }
   description
 }
@@ -30,6 +32,11 @@ pub fn Description::update(
 ) -> Unit {
   match definition {
     Json::Object(members) => {
+      members.each(fn(key, value) {
+        if key != "content" && key != "type" {
+          self.extra.set(key, value)
+        }
+      })
       self.content_value = members.get("content")
       self.mime_type = Some(
         match members.get("type") {
@@ -66,10 +73,11 @@ pub fn Description::to_string(self : Description) -> String {
 
 ///|
 pub fn Description::to_json(self : Description) -> Json {
-  Json::object({
-    "content": self.content_value.unwrap_or(Json::null()),
-    "type": self.mime_type.map(Json::string).unwrap_or(Json::null()),
-  })
+  let fields : Map[String, Json] = Map([])
+  self.extra.each(fn(key, value) { fields.set(key, value) })
+  fields.set("content", self.content_value.unwrap_or(Json::null()))
+  fields.set("type", self.mime_type.map(Json::string).unwrap_or(Json::null()))
+  Json::object(fields)
 }
 
 ///|
@@ -82,6 +90,7 @@ pub struct Version {
   mut prerelease_value : Array[String]?
   mut build_value : Array[String]?
   mut string_value : String?
+  extra : Map[String, Json]
 }
 
 ///|
@@ -95,6 +104,7 @@ pub fn Version::new(definition : Json) -> Version {
     prerelease_value: None,
     build_value: None,
     string_value: None,
+    extra: Map([]),
   }
   if @property.json_truthy(definition) {
     version.set(definition)
@@ -112,6 +122,13 @@ pub fn Version::set(self : Version, definition : Json) -> Unit {
   match definition {
     Json::String(text) => self.parse(text)
     Json::Object(members) => {
+      members.each(fn(key, value) {
+        if !["raw", "major", "minor", "patch", "prerelease", "build", "string"].contains(
+            key,
+          ) {
+          self.extra.set(key, value)
+        }
+      })
       self.raw_value = string_member(members, "raw")
       self.major_value = int_member(members, "major")
       self.minor_value = int_member(members, "minor")
@@ -281,6 +298,7 @@ pub fn Version::to_string(self : Version) -> String? {
 ///|
 pub fn Version::to_json(self : Version) -> Json {
   let fields : Map[String, Json] = Map([])
+  self.extra.each(fn(key, value) { fields.set(key, value) })
   match self.raw_value {
     Some(value) => fields.set("raw", Json::string(value))
     None => ()

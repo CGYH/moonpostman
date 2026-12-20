@@ -62,6 +62,9 @@ pub fn Url::from_text(text : String) -> Url {
 
 ///|
 pub fn Url::update(self : Url, definition : Json) -> Unit {
+  self.base.retain_extensions(definition, [
+    "raw", "auth", "protocol", "port", "path", "hash", "host", "query", "variable",
+  ])
   match definition {
     Json::String(text) => {
       let parsed = Url::from_text(text)

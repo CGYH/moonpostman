@@ -327,7 +327,18 @@ pub fn UrlMatchPattern::to_string(self : UrlMatchPattern) -> String {
 
 ///|
 pub fn UrlMatchPattern::to_json(self : UrlMatchPattern) -> Json {
-  Json::object({ "pattern": Json::string(self.pattern_value) })
+  let fields : Map[String, Json] = Map([])
+  match self.property.to_json() {
+    Json::Object(members) =>
+      members.each(fn(key, value) {
+        if key != "pattern" {
+          fields.set(key, value)
+        }
+      })
+    _ => ()
+  }
+  fields.set("pattern", Json::string(self.pattern_value))
+  Json::object(fields)
 }
 
 ///|

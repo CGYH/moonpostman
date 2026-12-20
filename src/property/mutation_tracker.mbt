@@ -153,6 +153,13 @@ pub fn MutationTracker::new(definition : Json?) -> MutationTracker {
     compacted: Map([]),
   }
   match definition {
+    Some(root) =>
+      tracker.base.retain_extensions(root, [
+        "autoCompact", "stream", "compacted",
+      ])
+    None => ()
+  }
+  match definition {
     Some(Json::Object(members)) => {
       match members.get("autoCompact") {
         Some(value) => tracker.auto_compact_value = json_truthy(value)
@@ -310,6 +317,11 @@ pub fn MutationTracker::apply_on(
 /// non-empty metadata.
 pub fn MutationTracker::to_json(self : MutationTracker) -> Json {
   let members : Map[String, Json] = Map([])
+  match self.base.to_json() {
+    Json::Object(values) =>
+      values.each(fn(key, value) { members.set(key, value) })
+    _ => ()
+  }
   if self.base.meta_map.length() > 0 {
     let meta : Map[String, Json] = Map([])
     self.base.meta_map.each(fn(key, value) { meta.set(key, clone_json(value)) })

@@ -30,6 +30,10 @@ pub fn Cookie::new(definition : Json) -> Cookie {
     cookie_value: None,
     extensions_value: None,
   }
+  cookie.base.retain_extensions(definition, [
+    "name", "key", "expires", "maxAge", "domain", "path", "secure", "httpOnly", "hostOnly",
+    "session", "value", "extensions",
+  ])
   match definition {
     Json::String(text) => cookie.update(Cookie::parse(text))
     _ => if @property.json_truthy(definition) { cookie.update(definition) }

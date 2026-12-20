@@ -63,6 +63,13 @@ pub fn Variable::empty() -> Variable {
 pub fn Variable::new(definition : Json?) -> Variable {
   let variable = Variable::empty()
   match definition {
+    Some(root) =>
+      variable.property.retain_fields(root, [
+        "key", "value", "type", "system", "secret", "disabled", "source",
+      ])
+    None => ()
+  }
+  match definition {
     Some(Json::Object(members)) => {
       variable.key_value = members.get("key")
       variable.update(definition)
@@ -308,7 +315,14 @@ pub fn Variable::update(self : Variable, definition : Json?) -> Unit {
 pub fn Variable::to_json(self : Variable) -> Json {
   let fields : Map[String, Json] = Map([])
   match self.property.to_json() {
-    Json::Object(members) => members.each(fn(k, v) { fields.set(k, v) })
+    Json::Object(members) =>
+      members.each(fn(k, v) {
+        if !["key", "value", "type", "system", "secret", "disabled", "source"].contains(
+            k,
+          ) {
+          fields.set(k, v)
+        }
+      })
     _ => ()
   }
   match self.key_value {

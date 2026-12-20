@@ -24,6 +24,9 @@ pub fn RequestBody::new(definition : Json) -> RequestBody {
     options_value: None,
     disabled_value: None,
   }
+  body.base.retain_extensions(definition, [
+    "mode", "raw", "urlencoded", "formdata", "file", "graphql", "options", "disabled",
+  ])
   match definition {
     Json::String(text) =>
       body.update(
@@ -347,6 +350,16 @@ pub fn RequestBody::to_json(self : RequestBody) -> Json {
     None => ()
   }
   match self.graphql_value {
+    Some(Json::Object(members)) => {
+      let selected : Map[String, Json] = Map([])
+      for key in ["query", "operationName", "variables"] {
+        match members.get(key) {
+          Some(value) => selected.set(key, value)
+          None => ()
+        }
+      }
+      fields.set("graphql", Json::object(selected))
+    }
     Some(value) => fields.set("graphql", value)
     None => ()
   }

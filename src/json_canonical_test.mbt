@@ -32,6 +32,12 @@ test "keys are ordered by UTF-16 code unit" {
 }
 
 ///|
+test "parse_json reports malformed documents" {
+  let malformed = Ok(@src.parse_json("{not-json")) catch { error => Err(error) }
+  assert_true(malformed is Err(_))
+}
+
+///|
 test "nested objects and arrays are canonicalized at every level" {
   let value : Json = Json::object({
     "items": Json::array([

@@ -59,11 +59,12 @@ pub struct PropertyBase {
   uid : Int32
   meta_map : Map[String, Json]
   mut parent_ref : &PropertyOwner?
+  extra : Map[String, Json]
 }
 
 ///|
 pub fn PropertyBase::empty() -> PropertyBase {
-  { uid: next_uid(), meta_map: Map([]), parent_ref: None, }
+  { uid: next_uid(), meta_map: Map([]), parent_ref: None, extra: Map([]), }
 }
 
 ///|
@@ -371,7 +372,25 @@ pub fn PropertyBase::serialize_fields(fields : Array[JsonField]) -> Json {
 }
 
 ///|
-/// Serialises a bare base: only the `_` meta object, and only when non-empty.
+/// Retains non-underscore fields that are not represented by a typed model.
+pub fn PropertyBase::retain_extensions(
+  self : PropertyBase,
+  definition : Json,
+  known_fields : Array[String],
+) -> Unit {
+  match definition {
+    Json::Object(members) =>
+      members.each(fn(key, value) {
+        if !known_fields.contains(key) && !property_is_meta(key) {
+          self.extra.set(key, clone_json(value))
+        }
+      })
+    _ => ()
+  }
+}
+
+///|
+/// Serialises a bare base: metadata followed by retained extension fields.
 pub fn PropertyBase::to_json(self : PropertyBase) -> Json {
   let fields : Array[JsonField] = []
   if self.meta_map.length() > 0 {
@@ -379,6 +398,9 @@ pub fn PropertyBase::to_json(self : PropertyBase) -> Json {
     self.meta_map.each(fn(key, value) { meta.set(key, clone_json(value)) })
     fields.push(JsonField::new("_", Some(Json::object(meta))))
   }
+  self.extra.each(fn(key, value) {
+    fields.push(JsonField::new(key, Some(clone_json(value))))
+  })
   PropertyBase::serialize_fields(fields)
 }
 

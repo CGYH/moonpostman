@@ -163,6 +163,11 @@ pub fn CertificateList::resolve_one(
 }
 
 ///|
+pub fn CertificateList::to_json(self : CertificateList) -> Json {
+  self.items.to_json()
+}
+
+///|
 pub struct ProxyConfig {
   property : @property.Property
   mut host_value : String
@@ -458,6 +463,11 @@ pub fn ProxyConfigList::resolve(
   url : String,
 ) -> ProxyConfig? {
   self.items.find(fn(proxy) { !proxy.disabled() && proxy.matches_url(url) })
+}
+
+///|
+pub fn ProxyConfigList::to_json(self : ProxyConfigList) -> Json {
+  self.items.to_json()
 }
 
 ///|

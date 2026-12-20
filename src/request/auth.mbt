@@ -76,7 +76,11 @@ pub fn RequestAuth::new(
         _ => ()
       }
       members.each(fn(name, value) {
-        if name != "type" {
+        if name != "type" &&
+          (
+            StandardAuthType::parse(name) is Some(_) ||
+            Some(name) == auth.selected_type
+          ) {
           auth.update(value, type_=name)
         }
       })

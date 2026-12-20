@@ -187,13 +187,34 @@ counted as migrated because their JSON-expressible behaviors have direct
 assertions; their JavaScript function/overload forms remain typed differences.
 No JavaScript execution, network transport or real OAuth flow is included.
 
+## Stage 7 — deterministic JSON and unknown-field retention
+
+Scope: all 32 public export types have construction and JSON assertions, with
+extension fields preserved according to this package's frozen specification.
+`parse_json` exposes core parse errors, duplicate keys use last-value-wins,
+and `collection_to_canonical_json` orders the v2.1 root fields before unknown
+extensions. Nested extension objects retain null and Unicode data.
+
+`moon fmt --check`, `moon check --target all --deny-warn`, and build, check and
+test for wasm, wasm-gc, js and native all exited 0 after the final changes.
+Every target reported:
+
+```
+Total tests: 298, passed: 298, failed: 0.
+```
+
+The private differential fixture was executed against the pinned upstream
+source. All 32 upstream cases dropped the test extension fields; this package
+intentionally preserves them under its stated contract and records that
+behavioral difference rather than deleting the fields to match upstream.
+
 ## Test inventory
 
 | File | Tests | Contract covered |
 | --- | --- | --- |
 | `src/metadata_test.mbt` | 2 | schema URL and format version stay consistent |
 | `src/text_test.mbt` | 5 | Unicode code point counting, ASCII detection |
-| `src/json_canonical_test.mbt` | 10 | key ordering, nesting, scalars, escaping, repeatability, parse round trip |
+| `src/json_canonical_test.mbt` | 11 | key ordering, nesting, scalars, escaping, repeatability, explicit parse errors |
 | `src/property/property_base_test.mbt` | 26 | meta extraction, parent chain and list-skip, plural serialisation, field omission |
 | `src/property/property_test.mbt` | 41 | id priority, description reuse, variable resolution, 19-pass substitution, array variable definitions, field retention |
 | `src/property/property_list_test.mbt` | 43 | index consistency, removal and unlinking, multi-value aggregation, assimilate, toString fallbacks |
@@ -209,7 +230,8 @@ No JavaScript execution, network transport or real OAuth flow is included.
 | `src/request/response_test.mbt` | 11 | response streams, sizes, timing, MIME and content disposition |
 | `src/request/request_test.mbt` | 6 | request construction/update, headers/query/auth, size and formal originalRequest |
 | `src/request/item_group_collection_test.mbt` | 5 | mixed nesting, traversal, parent/auth/event inheritance, variables and collection JSON |
-| **Total** | **293** | |
+| `src/json_roundtrip_test.mbt` | 4 | all 32 exports, unknown fields, null/Unicode, duplicate keys and ordered Collection encoding |
+| **Total** | **298** | |
 
 ## Determinism
 
@@ -220,7 +242,7 @@ text is unchanged, and re-encodes a parsed document to the same text.
 
 ## Not covered by this record
 
-- final JSON differential and unknown-field acceptance across the full model;
+- full upstream-test migration and coverage accounting;
 - continuous integration;
 - publication to a package registry, and installation from it.
 

@@ -259,6 +259,25 @@ pub fn Property::description_json(self : Property) -> Json? {
 }
 
 ///|
+/// Retains fields not consumed by a typed subtype, without changing reserved
+/// property identity or metadata.
+pub fn Property::retain_fields(
+  self : Property,
+  definition : Json,
+  known_fields : Array[String],
+) -> Unit {
+  match definition {
+    Json::Object(members) =>
+      members.each(fn(key, value) {
+        if !known_fields.contains(key) {
+          ignore(self.set_field(key, clone_json(value)))
+        }
+      })
+    _ => ()
+  }
+}
+
+///|
 /// Adds or replaces an own field. Reserved property names are rejected because
 /// they are represented by typed fields.
 pub fn Property::set_field(self : Property, key : String, value : Json) -> Bool {
