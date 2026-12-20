@@ -188,6 +188,11 @@ pub fn Property::set_id(self : Property, id : String?) -> Unit {
 }
 
 ///|
+pub fn Property::set_name(self : Property, name : String?) -> Unit {
+  self.name_value = name
+}
+
+///|
 pub fn Property::name(self : Property) -> String? {
   self.name_value
 }

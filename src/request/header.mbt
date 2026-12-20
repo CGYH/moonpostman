@@ -76,6 +76,11 @@ pub fn Header::disabled(self : Header) -> Bool {
 }
 
 ///|
+pub fn Header::set_value(self : Header, value : Json?) -> Unit {
+  self.value_value = value
+}
+
+///|
 pub fn Header::system(self : Header) -> Json? {
   self.system_value
 }

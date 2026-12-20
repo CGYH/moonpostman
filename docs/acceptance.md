@@ -149,7 +149,8 @@ parent values; each has a concrete reason rather than a pass claim.
 Scope: `Description`, `Version`, `Cookie`/`CookieList`, `Certificate`/`CertificateList`,
 `ProxyConfig`/`ProxyConfigList`, `UrlMatchPattern`/`UrlMatchPatternList` and
 `Response`, including content metadata, byte streams, size and timing helpers.
-`Response.originalRequest` remains raw JSON until the Request model is built.
+At this stage `Response.originalRequest` remained raw JSON; stage 6 replaces it
+with the formal Request model.
 
 `moon fmt --check`, `moon check --target all --deny-warn`, and build, check and
 test for wasm, wasm-gc, js and native all exited 0. Every target reported:
@@ -164,6 +165,27 @@ JavaScript dynamic/prototype behavior, native Date/Buffer forms, raw regular
 expression security cases and deferred Request conversion. Network transport,
 Node request/file-system integration and native multi-byte iconv behavior are
 not performed by this package.
+
+## Stage 6 — requests, items, groups and collections
+
+Scope: `Request`, `Item`, `ItemGroup` and `Collection`, including nested mixed
+entries, parent links, auth and event inheritance, protocol profile behavior,
+collection variables and v2.1 info serialization. `Response.originalRequest` is
+now a formal `Request` with its own parent link and JSON representation.
+
+`moon fmt --check`, `moon check --target all --deny-warn`, and build, check and
+test for wasm, wasm-gc, js and native all exited 0 after the final changes.
+Every target reported:
+
+```
+Total tests: 293, passed: 293, failed: 0.
+```
+
+The private ledger accounts for all 167 declarations from the four upstream
+unit-test files: 142 MIGRATED and 25 DIFFERENT. Two mixed declarations are
+counted as migrated because their JSON-expressible behaviors have direct
+assertions; their JavaScript function/overload forms remain typed differences.
+No JavaScript execution, network transport or real OAuth flow is included.
 
 ## Test inventory
 
@@ -185,7 +207,9 @@ not performed by this package.
 | `src/request/event_list_test.mbt` | 3 | listener filtering, disabled events, inheritance order and JSON editing |
 | `src/request/content_test.mbt` | 16 | matching, cookie/version, certificate/proxy and encoding behavior |
 | `src/request/response_test.mbt` | 11 | response streams, sizes, timing, MIME and content disposition |
-| **Total** | **282** | |
+| `src/request/request_test.mbt` | 6 | request construction/update, headers/query/auth, size and formal originalRequest |
+| `src/request/item_group_collection_test.mbt` | 5 | mixed nesting, traversal, parent/auth/event inheritance, variables and collection JSON |
+| **Total** | **293** | |
 
 ## Determinism
 
@@ -196,7 +220,7 @@ text is unchanged, and re-encodes a parsed document to the same text.
 
 ## Not covered by this record
 
-- the Collection, ItemGroup and auth object models;
+- final JSON differential and unknown-field acceptance across the full model;
 - continuous integration;
 - publication to a package registry, and installation from it.
 

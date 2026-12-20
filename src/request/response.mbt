@@ -24,7 +24,7 @@ pub struct Response {
   mut cookies_value : CookieList
   mut body_value : Json?
   mut stream_value : Array[Int32]?
-  mut original_request_value : Json?
+  mut original_request_value : Request?
   mut response_time_value : Json?
   mut response_size_value : Int32?
   mut downloaded_bytes_value : Int32?
@@ -71,7 +71,14 @@ pub fn Response::update(self : Response, definition : Json) -> Unit {
         Some(text) => Some(text)
         None => http_reason(self.code_value)
       }
-      self.original_request_value = members.get("originalRequest")
+      self.original_request_value = match members.get("originalRequest") {
+        Some(value) if @property.json_truthy(value) => {
+          let request = Request::new(value)
+          @property.PropertyOwner::owner_set_parent(request, Some(self))
+          Some(request)
+        }
+        _ => None
+      }
       self.body_value = members.get("body")
       self.response_time_value = members.get("responseTime")
       self.downloaded_bytes_value = match members.get("downloadedBytes") {
@@ -792,8 +799,13 @@ pub fn Response::body(self : Response) -> Json? {
 }
 
 ///|
-pub fn Response::original_request(self : Response) -> Json? {
+pub fn Response::original_request(self : Response) -> Request? {
   self.original_request_value
+}
+
+///|
+pub fn Response::original_request_json(self : Response) -> Json? {
+  self.original_request_value.map(fn(request) { request.to_json() })
 }
 
 ///|
@@ -840,7 +852,7 @@ pub fn Response::to_json(self : Response) -> Json {
     None => ()
   }
   fields.set("cookie", self.cookies_value.to_json())
-  match self.original_request_value {
+  match self.original_request_json() {
     Some(value) => fields.set("originalRequest", value)
     None => ()
   }
@@ -858,6 +870,39 @@ pub fn Response::to_json(self : Response) -> Json {
     None => ()
   }
   Json::object(fields)
+}
+
+///|
+pub impl @property.PropertyItem for Response with fn item_index_value(self, key) {
+  match key {
+    "id" => self.property.id()
+    _ => None
+  }
+}
+
+///|
+pub impl @property.PropertyItem for Response with fn item_value(self) {
+  self.to_json()
+}
+
+///|
+pub impl @property.PropertyItem for Response with fn item_json(self) {
+  self.to_json()
+}
+
+///|
+pub impl @property.PropertyItem for Response with fn item_disabled(self) {
+  self.property.is_disabled()
+}
+
+///|
+pub impl @property.PropertyItem for Response with fn item_supports_update(_self) {
+  true
+}
+
+///|
+pub impl @property.PropertyItem for Response with fn item_update(self, source) {
+  self.update(source.to_json())
 }
 
 ///|
@@ -891,7 +936,7 @@ pub impl @property.PropertyOwner for Response with fn owner_lookup(self, key) {
     "header" => Some(self.headers_value.to_json())
     "cookie" => Some(self.cookies_value.to_json())
     "body" => self.body_value
-    "originalRequest" => self.original_request_value
+    "originalRequest" => self.original_request_json()
     _ => @property.PropertyOwner::owner_lookup(self.property, key)
   }
 }

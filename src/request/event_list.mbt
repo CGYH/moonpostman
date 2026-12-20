@@ -75,6 +75,8 @@ fn EventList::inherited_listeners(
   name : String,
 ) -> Array[Event] {
   let mut result : Array[Event] = []
+  let own = self.listeners_own(name).map(fn(event) { event.to_json() })
+  let mut direct_parent = true
   let mut parent = @property.PropertyOwner::owner_raw_parent(self)
   while true {
     match parent {
@@ -83,14 +85,21 @@ fn EventList::inherited_listeners(
         let definitions = @property.PropertyOwner::owner_event_listeners(
           owner, name,
         )
-        if definitions.length() > 0 {
+        // An Item/ItemGroup exposes this same list as its own events. The
+        // direct owner's copy is already appended by listeners(), so only
+        // distinct parent lists contribute inherited events here.
+        if definitions.length() > 0 && !(direct_parent && definitions == own) {
           let events : Array[Event] = []
           for definition in definitions {
             events.push(Event::new(definition))
           }
           result = events + result
         }
-        parent = owner.owner_raw_parent()
+        direct_parent = false
+        parent = match owner.owner_raw_parent() {
+          Some(raw) if raw.owner_is_list() => raw.owner_raw_parent()
+          _ => @property.owner_parent(owner)
+        }
       }
     }
   }

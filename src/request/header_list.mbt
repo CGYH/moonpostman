@@ -96,6 +96,19 @@ pub fn HeaderList::add(self : HeaderList, header : Header) -> Unit {
 }
 
 ///|
+pub fn HeaderList::repopulate(
+  self : HeaderList,
+  headers : Array[Header],
+) -> Unit {
+  self.items.repopulate(headers)
+}
+
+///|
+pub fn HeaderList::remove_key(self : HeaderList, key : String) -> Unit {
+  self.items.remove_key(key)
+}
+
+///|
 pub fn HeaderList::to_json(self : HeaderList) -> Json {
   self.items.to_json()
 }

@@ -192,6 +192,14 @@ fn form_list(definitions : Array[Json]) -> @property.PropertyList[FormParam] {
 }
 
 ///|
+pub fn RequestBody::set_parent(
+  self : RequestBody,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  @property.PropertyOwner::owner_set_parent(self, Some(parent))
+}
+
+///|
 pub fn RequestBody::mode(self : RequestBody) -> String? {
   self.mode_value
 }

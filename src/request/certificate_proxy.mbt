@@ -359,6 +359,22 @@ pub fn ProxyConfig::get_protocols(self : ProxyConfig) -> Array[String] {
 }
 
 ///|
+pub fn ProxyConfig::set_parent(
+  self : ProxyConfig,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  @property.PropertyOwner::owner_set_parent(self, Some(parent))
+}
+
+///|
+pub fn Certificate::set_parent(
+  self : Certificate,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  @property.PropertyOwner::owner_set_parent(self, Some(parent))
+}
+
+///|
 pub fn ProxyConfig::host(self : ProxyConfig) -> String {
   self.host_value
 }

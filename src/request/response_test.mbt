@@ -399,7 +399,13 @@ test "response fixture header size and timing without secure connect" {
 ///|
 test "response original request is preserved and reason updates explicitly" {
   let original = Json::object({
-    "url": Json::string("https://postman-echo.com/get"),
+    "url": Json::object({
+      "protocol": Json::string("https"),
+      "path": Json::array([Json::string("get")]),
+      "host": Json::array([Json::string("postman-echo"), Json::string("com")]),
+      "query": Json::array([]),
+      "variable": Json::array([]),
+    }),
     "method": Json::string("GET"),
   })
   let response = @request.Response::new(
@@ -410,7 +416,12 @@ test "response original request is preserved and reason updates explicitly" {
       "body": Json::object({ "foo": Json::string("bar") }),
     }),
   )
-  assert_eq(response.original_request(), Some(original))
+  assert_eq(response.original_request_json(), Some(original))
+  assert_eq(response.original_request().unwrap().http_method(), "GET")
+  assert_eq(
+    response.original_request().unwrap().url().to_string(),
+    "https://postman-echo.com/get",
+  )
   assert_eq(response.body(), Some(Json::object({ "foo": Json::string("bar") })))
   assert_eq(response.text(), Some("[object Object]"))
   match response.to_json() {
