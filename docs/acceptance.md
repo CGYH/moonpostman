@@ -120,7 +120,7 @@ Total tests: 236, passed: 236, failed: 0.
 ```
 
 The private ledger at `work/phase3/ledger.md` accounts for all 274 upstream
-declarations: 242 MIGRATED, 31 DIFFERENT and 1 UPSTREAM_SKIPPED. Seven ReDoS
+declarations: 244 MIGRATED, 29 DIFFERENT and 1 UPSTREAM_SKIPPED. Seven ReDoS
 cases are differences because the tests use reduced-size linear inputs rather
 than the upstream sizes or timing contract. No faker, JavaScript execution,
 network transport or real OAuth flow is included.
@@ -162,7 +162,7 @@ Total tests: 282, passed: 282, failed: 0.
 The private ledger at `work/phase5/ledger.md` accounts for all 341 upstream
 declarations: 266 MIGRATED, 66 DIFFERENT and 9 OUT_OF_SCOPE. Differences cover
 JavaScript dynamic/prototype behavior, native Date/Buffer forms, raw regular
-expression security cases and deferred Request conversion. Network transport,
+expression security cases and then-deferred Request conversion. Network transport,
 Node request/file-system integration and native multi-byte iconv behavior are
 not performed by this package.
 
@@ -208,6 +208,31 @@ source. All 32 upstream cases dropped the test extension fields; this package
 intentionally preserves them under its stated contract and records that
 behavioral difference rather than deleting the fields to match upstream.
 
+## Stage 8 — upstream declaration accounting and encoding coverage
+
+Scope: the 1,219 static test declarations across 37 pinned upstream unit-test
+files now have one of four explicit outcomes. Query parameter unparse excludes
+only a literal `true` disabled value, so a numeric value of `1` remains in the
+query string. All six upstream disabled-state fixtures have direct assertions,
+as do the expressible base64, byte-string, percent-codec and unresolved dynamic
+token behaviors.
+
+`moon fmt --check`, `moon check --target all --deny-warn`, and build, check and
+test for wasm, wasm-gc, js and native all exited 0. Every target reported:
+
+```
+Total tests: 301, passed: 301, failed: 0.
+```
+
+The private accounting records 992 MIGRATED, 200 DIFFERENT, 25 OUT_OF_SCOPE and
+2 UPSTREAM_SKIPPED declarations. Of the 1,217 declarations not skipped
+upstream, 81.51% have direct MoonBit behavior evidence. This is a static
+declaration accounting, not a count of upstream runtime tests or a claim that
+all JavaScript behaviors are identical. Differences include dynamic JavaScript
+calling conventions, prototypes, native Buffer/Date forms, typed APIs and the
+original ReDoS input/timing contracts. Faker generation, JavaScript execution,
+network transport and real OAuth remain outside the package.
+
 ## Test inventory
 
 | File | Tests | Contract covered |
@@ -222,8 +247,9 @@ behavioral difference rather than deleting the fields to match upstream.
 | `src/variable/variable_test.mbt` | 18 | scalar and container conversions, metadata, type recasting, JSON round trip |
 | `src/variable/variable_list_test.mbt` | 20 | list synchronisation, layered precedence, prefix, disabled values, mutation replay |
 | `src/request/header_test.mbt` | 9 | header parsing, folding, list construction, unparse and UTF-16 size |
-| `src/request/query_test.mbt` | 20 | query integrity, reserved characters, form metadata and all body modes |
-| `src/request/url_test.mbt` | 20 | URL decomposition, variables, query editing, serialisation and linear long inputs |
+| `src/request/query_test.mbt` | 20 | query integrity, reserved characters, strict disabled states, form metadata and all body modes |
+| `src/request/encoding_test.mbt` | 2 | base64, byte-string conversion, percent codecs and dynamic token preservation |
+| `src/request/url_test.mbt` | 21 | URL decomposition, variables, query editing, serialisation and linear long inputs |
 | `src/request/auth_script_test.mbt` | 16 | auth selection and updates, script source/id/src, event replacement and JSON |
 | `src/request/event_list_test.mbt` | 3 | listener filtering, disabled events, inheritance order and JSON editing |
 | `src/request/content_test.mbt` | 16 | matching, cookie/version, certificate/proxy and encoding behavior |
@@ -231,7 +257,7 @@ behavioral difference rather than deleting the fields to match upstream.
 | `src/request/request_test.mbt` | 6 | request construction/update, headers/query/auth, size and formal originalRequest |
 | `src/request/item_group_collection_test.mbt` | 5 | mixed nesting, traversal, parent/auth/event inheritance, variables and collection JSON |
 | `src/json_roundtrip_test.mbt` | 4 | all 32 exports, unknown fields, null/Unicode, duplicate keys and ordered Collection encoding |
-| **Total** | **298** | |
+| **Total** | **301** | |
 
 ## Determinism
 
@@ -242,7 +268,7 @@ text is unchanged, and re-encodes a parsed document to the same text.
 
 ## Not covered by this record
 
-- full upstream-test migration and coverage accounting;
+- identical runtime behavior for declarations recorded as DIFFERENT or OUT_OF_SCOPE;
 - continuous integration;
 - publication to a package registry, and installation from it.
 

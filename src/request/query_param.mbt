@@ -314,7 +314,7 @@ pub impl @property.PropertyItem for QueryParam with fn item_json(self) {
 
 ///|
 pub impl @property.PropertyItem for QueryParam with fn item_disabled(self) {
-  self.disabled()
+  self.strictly_disabled()
 }
 
 ///|

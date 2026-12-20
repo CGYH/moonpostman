@@ -328,6 +328,142 @@ test "query param disabled matrix and null object values" {
 }
 
 ///|
+test "query param unparse official disabled fixture matrix" {
+  let empty : Array[@request.QueryParam] = []
+  assert_eq(@request.QueryParam::unparse(empty), "")
+  let all_disabled = [
+    Json::object({
+      "key": Json::string("u"),
+      "value": Json::string("v"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("w"),
+      "value": Json::string("x"),
+      "disabled": Json::boolean(true),
+    }),
+  ]
+  assert_eq(
+    @request.QueryParam::unparse(all_disabled.map(@request.QueryParam::new)),
+    "",
+  )
+  let numeric_disabled_before_enabled = [
+    Json::object({
+      "key": Json::string("a"),
+      "value": Json::string("b"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("c"),
+      "value": Json::string("d"),
+      "disabled": Json::number(1),
+    }),
+    Json::object({ "key": Json::string("e"), "value": Json::string("f") }),
+  ]
+  assert_eq(
+    @request.QueryParam::unparse(
+      numeric_disabled_before_enabled.map(@request.QueryParam::new),
+    ),
+    "c=d&e=f",
+  )
+  let numeric_disabled_middle = [
+    Json::object({ "key": Json::string("a"), "value": Json::string("b") }),
+    Json::object({
+      "key": Json::string("c"),
+      "value": Json::string("d"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("d"),
+      "value": Json::string("e"),
+      "disabled": Json::number(1),
+    }),
+    Json::object({ "key": Json::string("e"), "value": Json::string("f") }),
+  ]
+  assert_eq(
+    @request.QueryParam::unparse(
+      numeric_disabled_middle.map(@request.QueryParam::new),
+    ),
+    "a=b&d=e&e=f",
+  )
+  let mixed = [
+    Json::object({ "key": Json::string("u"), "value": Json::string("v") }),
+    Json::object({
+      "key": Json::string("a"),
+      "value": Json::string("b"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({ "key": Json::string("c"), "value": Json::string("d") }),
+    Json::object({
+      "key": Json::string("e"),
+      "value": Json::string("f"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("g"),
+      "value": Json::string("h"),
+      "disabled": Json::number(1),
+    }),
+  ]
+  assert_eq(
+    @request.QueryParam::unparse(mixed.map(@request.QueryParam::new)),
+    "u=v&c=d&g=h",
+  )
+  let numeric_disabled_last = [
+    Json::object({ "key": Json::string("u"), "value": Json::string("v") }),
+    Json::object({
+      "key": Json::string("w"),
+      "value": Json::string("x"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("y"),
+      "value": Json::string("z"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("a"),
+      "value": Json::string("b"),
+      "disabled": Json::number(1),
+    }),
+  ]
+  assert_eq(
+    @request.QueryParam::unparse(
+      numeric_disabled_last.map(@request.QueryParam::new),
+    ),
+    "u=v&a=b",
+  )
+  let only_numeric_disabled = [
+    Json::object({
+      "key": Json::string("a"),
+      "value": Json::string("b"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("c"),
+      "value": Json::string("d"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("e"),
+      "value": Json::string("f"),
+      "disabled": Json::boolean(true),
+    }),
+    Json::object({
+      "key": Json::string("g"),
+      "value": Json::string("h"),
+      "disabled": Json::number(1),
+    }),
+  ]
+  assert_eq(
+    @request.QueryParam::unparse(
+      only_numeric_disabled.map(@request.QueryParam::new),
+    ),
+    "g=h",
+  )
+}
+
+///|
 test "form param complete json metadata and empty file value" {
   let definition = Json::object({
     "key": Json::string("foo"),
