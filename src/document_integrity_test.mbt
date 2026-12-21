@@ -229,7 +229,9 @@ test "strict collection import rejects invalid structures with paths" {
     "$.info.name",
   )
   expect_document_rejection(
-    integrity_read("{\"info\":{\"name\":\"Audit\"},\"item\":[{\"item\":\"wrong\"}]}"),
+    integrity_read(
+      "{\"info\":{\"name\":\"Audit\"},\"item\":[{\"item\":\"wrong\"}]}",
+    ),
     "$.item[0].item",
   )
   expect_document_rejection(
