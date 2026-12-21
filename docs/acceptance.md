@@ -342,6 +342,28 @@ its independently downloaded package therefore referred to the same reviewed
 content. The later acceptance-record addition required the separate 0.1.1
 release documented below; the immutable 0.1.0 archive was not replaced.
 
+## Final release verification — 0.1.1
+
+The 0.1.1 candidate was exported from commit
+`9aed6250237595aabfcc95bb7219a71ec62c4da6`. In that clean export, all four
+targets passed 301/301 tests and the example. The 70-file archive has checksum
+`6e08e881987d628f0dcd8173113747507c164db28e8fbfff6837519d94789344` and contains
+no internal work material or build output.
+
+`moon publish` returned `Server status: 200 OK` after its extracted-package
+check. The registry manifest subsequently reported `latest_version: 0.1.1`,
+`build_status: success` and `yanked: false`, with the same checksum.
+
+GitHub Actions run `50719620016` for the candidate commit completed with
+successful native, js, wasm and wasm-gc jobs. A new independent consumer ran
+`moon add CGYH/moonpostman@0.1.1`; its dependency tree selected that version.
+All 70 downloaded files match the candidate archive byte-for-byte. The README
+code passed all-target checking and native execution printed `say-hello`.
+
+The code, GitHub candidate commit, mooncakes latest release and independent
+registry download are consistent for 0.1.1. Version 0.1.0 remains available as
+an earlier, immutable release and is not misrepresented as latest.
+
 ## Not covered by this record
 
 - identical runtime behavior for declarations recorded as DIFFERENT or OUT_OF_SCOPE.
