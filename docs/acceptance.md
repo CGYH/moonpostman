@@ -337,8 +337,10 @@ archive, including the README, license and third-party notices. The README's
 code block passed `moon check --target all --deny-warn` in this consumer and
 `moon run . --target native` printed `say-hello`.
 
-The source code, GitHub commit, registry latest release and independently
-downloaded package therefore refer to the same reviewed 0.1.0 content.
+The 0.1.0 code, its publication-candidate commit, that registry release and
+its independently downloaded package therefore referred to the same reviewed
+content. The later acceptance-record addition required the separate 0.1.1
+release documented below; the immutable 0.1.0 archive was not replaced.
 
 ## Not covered by this record
 

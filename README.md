@@ -31,7 +31,7 @@ uses only the MoonBit core library.
 From [mooncakes.io](https://mooncakes.io/docs/CGYH/moonpostman):
 
 ```sh
-moon add CGYH/moonpostman@0.1.0
+moon add CGYH/moonpostman@0.1.1
 ```
 
 Import the packages used by your program in its `moon.pkg`:
