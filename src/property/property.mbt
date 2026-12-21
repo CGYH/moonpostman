@@ -183,6 +183,23 @@ pub fn Property::id(self : Property) -> String? {
 }
 
 ///|
+/// Associates a typed identity with its source metadata and prevents duplicate
+/// serialization through the generic underscore object.
+pub fn Property::adopt_meta_id(self : Property) -> Unit {
+  match self.base.meta_map.get("postman_id") {
+    Some(value) if self.id_value == nonempty_string(value) =>
+      self.base.remove_meta("postman_id")
+    _ => ()
+  }
+}
+
+///|
+/// Removes a metadata field when a subtype exposes its own typed projection.
+pub fn Property::remove_meta(self : Property, key : String) -> Unit {
+  self.base.remove_meta(key)
+}
+
+///|
 pub fn Property::set_id(self : Property, id : String?) -> Unit {
   self.id_value = id
 }

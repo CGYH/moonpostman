@@ -1,7 +1,11 @@
 // MoonPostman: Postman Collection v2.1 object model in pure MoonBit.
-name = "moonpostman"
+name = "CGYH/moonpostman"
 
 version = "0.1.0"
+
+readme = "README.md"
+
+repository = "https://github.com/CGYH/moonpostman"
 
 license = "Apache-2.0"
 

@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [native, js, wasm, wasm-gc]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache MoonBit toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.moon
+          key: moonbit-${{ runner.os }}-${{ hashFiles('.moonbit-version') }}
+      - name: Install toolchain and enforce compiler floor
+        run: bash .github/scripts/install-toolchain.sh
+      - name: Update registry index
+        run: moon update
+      - name: Build
+        run: moon build --target ${{ matrix.target }} --deny-warn
+      - name: Check (deny warnings)
+        run: moon check --target ${{ matrix.target }} --deny-warn
+      - name: Format check
+        run: moon fmt --check
+      - name: Tests
+        run: moon test --target ${{ matrix.target }} --deny-warn
+      - name: Run library example
+        run: moon run examples/collection --target ${{ matrix.target }}

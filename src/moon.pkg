@@ -3,10 +3,10 @@ import {
 }
 
 import {
-  "moonpostman/src/request",
+  "CGYH/moonpostman/src/request",
 }
 
 import {
-  "moonpostman/src/property",
-  "moonpostman/src/variable",
+  "CGYH/moonpostman/src/property",
+  "CGYH/moonpostman/src/variable",
 } for "test"

@@ -146,6 +146,13 @@ pub fn PropertyBase::set_meta(
 }
 
 ///|
+/// Removes one metadata entry when a typed subtype represents that field
+/// directly rather than through the generic underscore object.
+pub fn PropertyBase::remove_meta(self : PropertyBase, key : String) -> Unit {
+  self.meta_map.remove(key)
+}
+
+///|
 /// Sets the raw parent without touching the parent's member list.
 pub fn PropertyBase::set_parent(
   self : PropertyBase,

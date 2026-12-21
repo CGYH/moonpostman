@@ -1,0 +1,6 @@
+import {
+  "CGYH/moonpostman/src" @moonpostman,
+  "CGYH/moonpostman/src/request",
+}
+
+pkgtype(kind: "executable")

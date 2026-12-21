@@ -1,0 +1,161 @@
+# MoonPostman
+
+MoonPostman is a pure MoonBit object model for Postman Collection v2.1. It
+constructs, edits, traverses and serializes collection documents without sending
+requests or executing scripts.
+
+The compatibility target is `postmanlabs/postman-collection` 5.3.1 at commit
+`42072b6c56ea9dc1c13406e974673151e8daa0b5`. The implementation is independent
+MoonBit source; the upstream JavaScript project and its npm dependencies are not
+redistributed.
+
+## Features
+
+- The 32 public object-model types, including `Collection`, `Item`, `ItemGroup`,
+  `Request`, `Response`, `Url`, `RequestAuth` and property/variable lists.
+- Ordered property lists with identity and name lookup, multiple values,
+  disabled entries, mutation tracking and parent links.
+- Layered variable scopes and deterministic `{{name}}` substitution.
+- Nested folders, request traversal, deep lookup, authentication/event
+  inheritance and protocol profile behavior.
+- Deterministic JSON encoding, explicit parse errors and retained extension
+  fields, including nested null and Unicode values.
+- Standard v2.1 authentication type identifiers and custom type preservation.
+- Byte-array, base64, percent-codec, content metadata and response helpers.
+
+The supported backends are `wasm`, `wasm-gc`, `js` and `native`. The library
+uses only the MoonBit core library.
+
+## Install
+
+From [mooncakes.io](https://mooncakes.io/docs/CGYH/moonpostman):
+
+```sh
+moon add CGYH/moonpostman@0.1.0
+```
+
+Import the packages used by your program in its `moon.pkg`:
+
+```moonbit
+import {
+  "CGYH/moonpostman/src" @moonpostman,
+  "CGYH/moonpostman/src/request",
+}
+```
+
+For a source checkout, run commands from the repository root:
+
+```sh
+moon update
+moon check --target all --deny-warn
+moon test --target native --deny-warn
+```
+
+## Example
+
+The complete runnable example is [`examples/collection/main.mbt`](examples/collection/main.mbt).
+Its package configuration is in [`examples/collection/moon.pkg`](examples/collection/moon.pkg).
+
+```moonbit
+fn main {
+  let collection = @request.Collection::new(
+    Json::object({
+      "info": Json::object({
+        "id": Json::string("greeting-api"),
+        "name": Json::string("Greeting API"),
+      }),
+      "item": Json::array([
+        Json::object({
+          "id": Json::string("say-hello"),
+          "name": Json::string("Say hello"),
+          "request": Json::object({
+            "method": Json::string("POST"),
+            "url": Json::string("https://example.com/greet?locale=en"),
+          }),
+        }),
+      ]),
+    }),
+  )
+  let document = @moonpostman.collection_to_canonical_json(collection)
+  let parsed = @moonpostman.parse_json(document) catch {
+    _ => abort("invalid collection JSON")
+  }
+  let round_trip = @moonpostman.collection_to_canonical_json(
+    @request.Collection::new(parsed),
+  )
+  if document != round_trip {
+    abort("collection round trip is not deterministic")
+  }
+  println(collection.one_deep("Say hello").unwrap().id().unwrap())
+}
+```
+
+Run the full repository example on any supported backend:
+
+```sh
+moon run examples/collection --target native
+moon run examples/collection --target wasm
+moon run examples/collection --target wasm-gc
+moon run examples/collection --target js
+```
+
+Expected output:
+
+```text
+requests=1
+query=locale=en&draft=1
+collection=Greeting API
+```
+
+The URL values are data only. Running the example makes no network request.
+For deterministic round trips of generated documents, use explicit collection,
+folder and item IDs. Constructors can generate deterministic IDs when an input
+omits them, but those generated IDs differ between separate construction runs.
+
+## Serialization
+
+- `canonical_json` orders every object's keys lexicographically.
+- `canonical_json_ordered` puts declared keys first and orders remaining keys.
+- `collection_to_canonical_json` uses the Collection root field order.
+- `parse_json` exposes the core parser's error rather than returning an empty
+  object; duplicate keys use the last value.
+- Unknown fields retained by a model are preserved. This is a deliberate
+  extension-retention contract, not a claim of byte-for-byte identity with the
+  JavaScript implementation.
+
+## Scope and compatibility
+
+MoonPostman is a data model, not an execution engine. It intentionally does not
+provide:
+
+- JavaScript execution of `Script.exec` (scripts and events remain data);
+- network transport or file-system integration;
+- faker/dynamic random value generation (unresolved dynamic tokens are kept);
+- real OAuth authorization, callback or token-refresh flows;
+- `postman-runtime`.
+
+See [the compliance matrix](docs/compliance.md) for the complete 37-file,
+1,219-static-declaration accounting and the meanings of `MIGRATED`,
+`DIFFERENT`, `OUT_OF_SCOPE` and `UPSTREAM_SKIPPED`. `DIFFERENT` is not a passing
+compatibility claim.
+
+## Development
+
+```sh
+moon fmt --check
+moon check --target all --deny-warn
+moon build --target native --deny-warn
+moon test --target native --deny-warn
+```
+
+The CI matrix repeats build, check, tests and the example for all four targets.
+Detailed local verification is in [docs/acceptance.md](docs/acceptance.md).
+
+## License and attribution
+
+MoonPostman is licensed under [Apache-2.0](LICENSE).
+
+Copyright 2026 CGYH.
+
+Reference implementation, schema and dependency redistribution decisions are
+recorded in [THIRD_PARTY.md](THIRD_PARTY.md).

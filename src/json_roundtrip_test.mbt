@@ -372,6 +372,31 @@ test "json roundtrip covers item group collection and ordered encoding" {
     _ => abort("collection must be an object")
   }
   assert_extensions(@request.Collection::new(collection.to_json()).to_json())
+  let id_only_collection = @request.Collection::new(
+    Json::object({
+      "info": Json::object({
+        "_postman_id": Json::string("collection-meta"),
+        "name": Json::string("Metadata identity"),
+      }),
+      "item": Json::array([]),
+    }),
+  )
+  assert_eq(id_only_collection.id(), Some("collection-meta"))
+  let id_only_json = id_only_collection.to_json()
+  match id_only_json {
+    Json::Object(fields) => assert_false(fields.contains("_"))
+    _ => abort("collection must serialize to an object")
+  }
+  assert_eq(
+    @src.collection_to_canonical_json(id_only_collection),
+    @src.collection_to_canonical_json(@request.Collection::new(id_only_json)),
+  )
+  assert_eq(
+    @src.collection_to_canonical_json(collection),
+    @src.collection_to_canonical_json(
+      @request.Collection::new(collection.to_json()),
+    ),
+  )
   assert_eq(
     @src.collection_to_canonical_json(collection),
     @src.canonical_json_ordered(collection.to_json(), [

@@ -14,6 +14,7 @@ pub fn Collection::new(definition : Json) -> Collection {
     version_value: None,
     info_extra: Map([]),
   }
+  collection.group.property.adopt_meta_id()
   collection.variables_value = match definition {
     Json::Object(members) =>
       match members.get("variable") {
@@ -207,7 +208,8 @@ pub fn Collection::to_json(self : Collection) -> Json {
         if key != "id" &&
           key != "name" &&
           key != "description" &&
-          key != "version" {
+          key != "version" &&
+          key != "_" {
           fields.set(key, value)
         }
       })

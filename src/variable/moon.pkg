@@ -1,5 +1,5 @@
 import {
-  "moonpostman/src/property",
+  "CGYH/moonpostman/src/property",
   "moonbitlang/core/string",
   "moonbitlang/core/json",
 }

@@ -233,6 +233,46 @@ calling conventions, prototypes, native Buffer/Date forms, typed APIs and the
 original ReDoS input/timing contracts. Faker generation, JavaScript execution,
 network transport and real OAuth remain outside the package.
 
+## Stage 9 — documentation, metadata and release candidate
+
+Scope: the README and runnable collection example, the 37-file compliance
+matrix, complete third-party notices, qualified `CGYH/moonpostman` metadata and
+the four-target GitHub Actions matrix. The source example exercises nested
+collection construction, lookup, query parsing and deterministic JSON round
+trips without network access.
+
+A real example run exposed a Collection identity serialization defect: the
+`info._postman_id` alias was also emitted as generic underscore metadata on a
+second serialization. Collection now adopts that identity into its v2.1 info
+field and excludes the duplicate projection. New assertions cover both the
+metadata-only identity form and complete canonical-text round trips. All 301
+existing test blocks still pass; no test was deleted or had its expected value
+weakened.
+
+`moon fmt --check`, `moon check --target all --deny-warn`, and build, check and
+test for wasm, wasm-gc, js and native all exited 0 after the final source
+changes. Every target reported `301/301` tests passing and the same example
+output:
+
+```
+requests=1
+query=locale=en&draft=1
+collection=Greeting API
+```
+
+The real `moon package` command produced a 70-file local archive. The archive
+contains `LICENSE`, `README.md`, `THIRD_PARTY.md`, two documentation files, the
+two example files, `moon.mod` and the 62 source/package files. It contains no
+upstream JavaScript, schema document, internal report, build output, local
+credentials or CI-only files. The compliance matrix was independently compared
+row by row with the full 1,219-declaration ledger, and the third-party license
+body matches the pinned upstream license text.
+
+The CI workflow has a separate native, js, wasm and wasm-gc job. Each job runs
+the toolchain-floor assertion, registry update, format check, build, check,
+tests and the example. The installation script was run locally with
+`bash -n` and then executed successfully against the recorded toolchain.
+
 ## Test inventory
 
 | File | Tests | Contract covered |
@@ -269,7 +309,8 @@ text is unchanged, and re-encodes a parsed document to the same text.
 ## Not covered by this record
 
 - identical runtime behavior for declarations recorded as DIFFERENT or OUT_OF_SCOPE;
-- continuous integration;
-- publication to a package registry, and installation from it.
+- remote GitHub Actions results, registry build status and independent registry
+  download validation, which are recorded separately after those operations.
 
-These are later stages; this record must not be read as covering them.
+This record does not convert a local package archive into a claim that the
+registry has accepted or built the release.
