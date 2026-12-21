@@ -297,7 +297,8 @@ tests and the example. The installation script was run locally with
 | `src/request/request_test.mbt` | 6 | request construction/update, headers/query/auth, size and formal originalRequest |
 | `src/request/item_group_collection_test.mbt` | 5 | mixed nesting, traversal, parent/auth/event inheritance, variables and collection JSON |
 | `src/json_roundtrip_test.mbt` | 4 | all 32 exports, unknown fields, null/Unicode, duplicate keys and ordered Collection encoding |
-| **Total** | **301** | |
+| `src/document_integrity_test.mbt` | 10 | auth removal, variable identity, raw/body/path preservation, strict imports, metadata, indexes, MIME and JSON numeric limits |
+| **Total** | **311** | |
 
 ## Determinism
 
@@ -363,6 +364,40 @@ code passed all-target checking and native execution printed `say-hello`.
 The code, GitHub candidate commit, mooncakes latest release and independent
 registry download are consistent for 0.1.1. Version 0.1.0 remains available as
 an earlier, immutable release and is not misrepresented as latest.
+
+## Remediation — document integrity and migration evidence
+
+Independent regression cases exposed data loss not detected by checking only
+stable re-serialization. The library now clears inactive authentication fields
+from the model-backed export rather than reviving them from the original
+Property object. Variable identity, required empty collection names, raw-only
+URLs, object path segments and raw bodies without `mode` are retained.
+Explicit nulls and description/metadata extensions have document-preserving
+exports. List lookup follows the member's current index key.
+
+`Collection::from_document_json` rejects invalid root/info/item/request shapes
+and non-string methods with field paths. Its document-preserving export and
+the related Request/Response functions retain explicit nulls; the SDK-style
+normalized Request view remains separately available. The strict importer's
+five invalid-input cases have direct rejection assertions.
+
+The MIME implementation now covers the two incorrectly inferred upstream
+cases, and the missing environment-conditional MP3 declaration is included in
+the accounting. The 37 files have 1,220 static call sites: 993 MIGRATED, 200
+DIFFERENT, 25 OUT_OF_SCOPE and 2 UPSTREAM_SKIPPED. The two MIME declarations
+have direct current evidence rather than a generic reference to a broad test.
+
+All four targets pass 311/311 test blocks. The adapted 17 independent
+document-integrity cases pass on every target, with null-preservation cases
+calling the explicit document-preserving API as allowed by the independent
+review. All 34 independent collection fixtures have the expected Draft 4
+outcome: valid documents serialize without schema errors, all five invalid
+structures are rejected, and re-export is stable. The 32 MIME inputs and 127
+string URL cases match the pinned upstream assertions on all four targets.
+
+The CI toolchain check now compares semantic version components and retains
+compiler build metadata. A final compiler release is accepted after its rc1
+floor; no commit-hash ordering is used.
 
 ## Not covered by this record
 

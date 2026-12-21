@@ -89,12 +89,18 @@ pub fn PropertyBase::apply_definition(
     Some(value) => definition_info_or_self(value)
   }
   match source {
-    Json::Object(members) =>
+    Json::Object(members) => {
+      match members.get("_") {
+        Some(Json::Object(meta)) =>
+          meta.each(fn(key, value) { self.meta_map.set(key, value) })
+        _ => ()
+      }
       members.each(fn(key, value) {
         if property_is_meta(key) {
           self.meta_map.set(property_unprefix_meta(key), value)
         }
       })
+    }
     _ => ()
   }
 }

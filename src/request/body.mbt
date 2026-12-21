@@ -3,6 +3,7 @@ pub struct RequestBody {
   base : @property.PropertyBase
   mut mode_value : String?
   mut raw_value : Json?
+  mut raw_null : Bool
   mut urlencoded_value : @property.PropertyList[QueryParam]?
   mut formdata_value : @property.PropertyList[FormParam]?
   mut file_value : Json?
@@ -17,6 +18,7 @@ pub fn RequestBody::new(definition : Json) -> RequestBody {
     base: @property.PropertyBase::new(Some(definition)),
     mode_value: None,
     raw_value: None,
+    raw_null: false,
     urlencoded_value: None,
     formdata_value: None,
     file_value: None,
@@ -67,9 +69,11 @@ pub fn RequestBody::update(self : RequestBody, definition : Json) -> Unit {
               name.to_lower()
             _ => "raw"
           }
+        Some(Json::Null) | None if members.contains("raw") => "raw"
         _ => return
       }
       self.mode_value = Some(mode)
+      self.raw_null = members.get("raw") == Some(Json::null())
       self.raw_value = match members.get("raw") {
         Some(value) =>
           if mode == "raw" && !@property.json_truthy(value) {
@@ -119,12 +123,7 @@ pub fn RequestBody::update(self : RequestBody, definition : Json) -> Unit {
       match members.get("graphql") {
         Some(Json::Object(graphql)) => {
           let selected : Map[String, Json] = Map([])
-          for key in ["query", "operationName", "variables"] {
-            match graphql.get(key) {
-              Some(value) => selected.set(key, value)
-              None => ()
-            }
-          }
+          graphql.each(fn(key, value) { selected.set(key, value) })
           self.graphql_value = Some(Json::object(selected))
         }
         Some(value) =>
@@ -238,7 +237,19 @@ pub fn RequestBody::file(self : RequestBody) -> Json? {
 
 ///|
 pub fn RequestBody::graphql(self : RequestBody) -> Json? {
-  self.graphql_value
+  match self.graphql_value {
+    Some(Json::Object(members)) => {
+      let selected : Map[String, Json] = Map([])
+      for key in ["query", "operationName", "variables"] {
+        match members.get(key) {
+          Some(value) => selected.set(key, value)
+          None => ()
+        }
+      }
+      Some(Json::object(selected))
+    }
+    value => value
+  }
 }
 
 ///|
@@ -350,16 +361,7 @@ pub fn RequestBody::to_json(self : RequestBody) -> Json {
     None => ()
   }
   match self.graphql_value {
-    Some(Json::Object(members)) => {
-      let selected : Map[String, Json] = Map([])
-      for key in ["query", "operationName", "variables"] {
-        match members.get(key) {
-          Some(value) => selected.set(key, value)
-          None => ()
-        }
-      }
-      fields.set("graphql", Json::object(selected))
-    }
+    Some(Json::Object(members)) => fields.set("graphql", Json::object(members))
     Some(value) => fields.set("graphql", value)
     None => ()
   }
@@ -372,6 +374,17 @@ pub fn RequestBody::to_json(self : RequestBody) -> Json {
     None => ()
   }
   Json::object(fields)
+}
+
+///|
+pub fn RequestBody::to_document_json(self : RequestBody) -> Json {
+  match (self.to_json(), self.raw_null) {
+    (Json::Object(fields), true) => {
+      fields.set("raw", Json::null())
+      Json::object(fields)
+    }
+    _ => self.to_json()
+  }
 }
 
 ///|

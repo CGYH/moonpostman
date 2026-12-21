@@ -343,6 +343,35 @@ pub impl @property.PropertyOwner for ItemGroup with fn owner_remove_member(
 }
 
 ///|
+pub fn ItemGroup::to_document_json(self : ItemGroup) -> Json {
+  let result = self.to_json()
+  match (result, self.property.field("auth")) {
+    (Json::Object(fields), Some(Json::Null)) if self.auth_value is None =>
+      fields.set("auth", Json::null())
+    _ => ()
+  }
+  match result {
+    Json::Object(fields) =>
+      match fields.get("item") {
+        Some(Json::Array(_)) => {
+          let preserved = self.entries_value
+            .all()
+            .map(fn(entry) {
+              match entry {
+                RequestItem(item) => item.to_document_json()
+                GroupItem(group) => group.to_document_json()
+              }
+            })
+          fields.set("item", Json::array(preserved))
+        }
+        _ => ()
+      }
+    _ => ()
+  }
+  result
+}
+
+///|
 pub impl @property.PropertyItem for GroupEntry with fn item_index_value(
   self,
   key,

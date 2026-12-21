@@ -14,23 +14,23 @@ object-model scope, not an execution or transport engine.
 | OUT_OF_SCOPE | The declaration depends on faker generation, network/Node transport, or another explicitly excluded capability. Data models associated with those capabilities remain implemented where applicable. |
 | UPSTREAM_SKIPPED | The pinned upstream test is explicitly skipped; it is not counted as a passing declaration. |
 
-The table accounts for **static declarations**, not runtime test invocations.
+The table accounts for **static call sites**, including one environment-conditional `it`/`it.skip` site, not runtime test invocations.
 A declaration inside a JavaScript loop may generate several upstream runtime
-cases. The MoonBit suite currently contains 301 test blocks, a different unit
+cases. One conditional call site may execute or be skipped by the environment. The MoonBit suite currently contains 311 test blocks, a different unit
 of measurement.
 
 ## Summary
 
 | Status | Declarations |
 | --- | ---: |
-| MIGRATED | 992 |
+| MIGRATED | 993 |
 | DIFFERENT | 200 |
 | OUT_OF_SCOPE | 25 |
 | UPSTREAM_SKIPPED | 2 |
-| **Total** | **1,219** |
+| **Total** | **1,220** |
 
-Of the 1,217 declarations not skipped upstream, 81.51% are MIGRATED. This is a
-statement about declaration-level evidence, not 81.51% runtime equivalence.
+Of the 1,218 declarations not skipped upstream, 81.53% are MIGRATED. This is a
+statement about declaration-level evidence, not 81.53% runtime equivalence.
 
 ## Per-file accounting
 
@@ -39,7 +39,7 @@ statement about declaration-level evidence, not 81.51% runtime equivalence.
 | certificate-list.test.js | 5 | 3 | 2 | 0 | 0 |
 | certificate.test.js | 14 | 12 | 2 | 0 | 0 |
 | collection.test.js | 15 | 13 | 2 | 0 | 0 |
-| content-info.test.js | 47 | 22 | 25 | 0 | 0 |
+| content-info.test.js | 48 | 23 | 25 | 0 | 0 |
 | cookie-list.test.js | 1 | 0 | 1 | 0 | 0 |
 | cookie.test.js | 42 | 34 | 8 | 0 | 0 |
 | description.test.js | 10 | 7 | 3 | 0 | 0 |
@@ -73,7 +73,7 @@ statement about declaration-level evidence, not 81.51% runtime equivalence.
 | variable-scope.test.js | 98 | 87 | 10 | 0 | 1 |
 | variable.test.js | 50 | 36 | 14 | 0 | 0 |
 | version.test.js | 12 | 10 | 2 | 0 | 0 |
-| **Total** | **1,219** | **992** | **200** | **25** | **2** |
+| **Total** | **1,220** | **993** | **200** | **25** | **2** |
 
 ## Deliberate scope boundaries
 

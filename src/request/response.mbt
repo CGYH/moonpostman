@@ -21,6 +21,7 @@ pub struct Response {
   mut status_value : String?
   mut code_value : Int32?
   mut headers_value : HeaderList
+  mut header_null : Bool
   mut cookies_value : CookieList
   mut body_value : Json?
   mut stream_value : Array[Int32]?
@@ -37,6 +38,7 @@ pub fn Response::new(definition : Json) -> Response {
     status_value: None,
     code_value: None,
     headers_value: HeaderList::new(),
+    header_null: false,
     cookies_value: CookieList::new(),
     body_value: None,
     stream_value: None,
@@ -85,6 +87,7 @@ pub fn Response::update(self : Response, definition : Json) -> Unit {
         Some(Json::Number(value, ..)) => Some(value.to_int())
         _ => None
       }
+      self.header_null = members.get("header") == Some(Json::null())
       self.headers_value = match members.get("header") {
         Some(Json::String(text)) => HeaderList::parse(text, parent=self)
         Some(Json::Array(values)) => HeaderList::from_json(values, parent=self)
@@ -473,7 +476,9 @@ fn detect_mime(value : String) -> (String?, String?, String?, String?, String?) 
     Some(index) => {
       let kind = source[:index].to_owned()
       let subtype = source[index + 1:].to_owned()
-      let mime_type = if ["application", "text"].contains(kind) {
+      let mime_type = if kind == "application" && subtype == "ogg" {
+        Some("audio")
+      } else if ["application", "text"].contains(kind) {
         if subtype.contains("json") ||
           subtype.contains("xml") ||
           subtype.contains("javascript") ||
@@ -489,7 +494,9 @@ fn detect_mime(value : String) -> (String?, String?, String?, String?, String?) 
       } else {
         Some("unknown")
       }
-      let format = if subtype.contains("json") {
+      let format = if kind == "application" && subtype == "ogg" {
+        Some("ogg")
+      } else if subtype.contains("json") {
         Some("json")
       } else if subtype.contains("xml") {
         Some("xml")
@@ -502,7 +509,11 @@ fn detect_mime(value : String) -> (String?, String?, String?, String?, String?) 
       } else {
         Some("raw")
       }
-      let extension = mime_extension(source, subtype)
+      let extension = if subtype.contains("hal") && subtype.contains("json") {
+        None
+      } else {
+        mime_extension(source, subtype)
+      }
       (charset, Some(source), extension, format, mime_type)
     }
   }
@@ -824,7 +835,17 @@ pub fn Response::to_json(self : Response) -> Json {
   match self.property.to_json() {
     Json::Object(members) =>
       members.each(fn(key, value) {
-        if ![
+        if key == "_" {
+          match value {
+            Json::Object(meta) =>
+              meta.each(fn(meta_key, meta_value) {
+                if meta_key == "postman_previewlanguage" {
+                  fields.set("_postman_previewlanguage", meta_value)
+                }
+              })
+            _ => ()
+          }
+        } else if ![
             "_details", "status", "code", "header", "headers", "body", "stream",
             "cookie", "cookies", "originalRequest", "responseTime", "responseSize",
             "downloadedBytes",
@@ -870,6 +891,17 @@ pub fn Response::to_json(self : Response) -> Json {
     None => ()
   }
   Json::object(fields)
+}
+
+///|
+pub fn Response::to_document_json(self : Response) -> Json {
+  match (self.to_json(), self.header_null) {
+    (Json::Object(fields), true) => {
+      fields.set("header", Json::null())
+      Json::object(fields)
+    }
+    _ => self.to_json()
+  }
 }
 
 ///|

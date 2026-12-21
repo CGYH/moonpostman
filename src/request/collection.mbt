@@ -3,6 +3,7 @@ pub struct Collection {
   group : ItemGroup
   mut variables_value : @variable.VariableList
   mut version_value : Version?
+  mut info_name_raw : String?
   info_extra : Map[String, Json]
 }
 
@@ -12,9 +13,22 @@ pub fn Collection::new(definition : Json) -> Collection {
     group: ItemGroup::new(definition),
     variables_value: @variable.VariableList::new(),
     version_value: None,
+    info_name_raw: None,
     info_extra: Map([]),
   }
   collection.group.property.adopt_meta_id()
+  collection.info_name_raw = match definition {
+    Json::Object(fields) =>
+      match fields.get("info") {
+        Some(Json::Object(info)) =>
+          match info.get("name") {
+            Some(Json::String(name)) => Some(name)
+            _ => None
+          }
+        _ => None
+      }
+    _ => None
+  }
   collection.variables_value = match definition {
     Json::Object(members) =>
       match members.get("variable") {
@@ -220,9 +234,13 @@ pub fn Collection::to_json(self : Collection) -> Json {
     Some(id) => info.set("_postman_id", Json::string(id))
     None => ()
   }
-  match self.group.name() {
+  match self.info_name_raw {
     Some(name) => info.set("name", Json::string(name))
-    None => ()
+    None =>
+      match self.group.name() {
+        Some(name) => info.set("name", Json::string(name))
+        None => ()
+      }
   }
   match self.version_value {
     Some(version) => info.set("version", version.to_json())
@@ -242,6 +260,35 @@ pub fn Collection::to_json(self : Collection) -> Json {
   fields.set("info", Json::object(info))
   fields.set("variable", self.variables_value.to_json())
   Json::object(fields)
+}
+
+///|
+pub fn Collection::to_document_json(self : Collection) -> Json {
+  let result = self.to_json()
+  match (result, self.group.property.field("auth")) {
+    (Json::Object(fields), Some(Json::Null)) if self.group.auth_value is None =>
+      fields.set("auth", Json::null())
+    _ => ()
+  }
+  match result {
+    Json::Object(fields) =>
+      match fields.get("item") {
+        Some(Json::Array(_)) => {
+          let preserved = self.group.entries_value
+            .all()
+            .map(fn(entry) {
+              match entry {
+                RequestItem(item) => item.to_document_json()
+                GroupItem(group) => group.to_document_json()
+              }
+            })
+          fields.set("item", Json::array(preserved))
+        }
+        _ => ()
+      }
+    _ => ()
+  }
+  result
 }
 
 ///|

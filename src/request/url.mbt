@@ -5,6 +5,8 @@ pub struct Url {
   mut protocol_value : String?
   mut port_value : Json?
   mut path_value : Array[String]?
+  mut path_segments_value : Array[Json]?
+  mut raw_value : String?
   mut hash_value : String?
   mut host_value : Array[String]?
   mut query : @property.PropertyList[QueryParam]
@@ -25,6 +27,8 @@ pub fn Url::new(definition : Json) -> Url {
     protocol_value: None,
     port_value: None,
     path_value: None,
+    path_segments_value: None,
+    raw_value: None,
     hash_value: None,
     host_value: None,
     query: url_query_list([]),
@@ -72,18 +76,47 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
       self.protocol_value = parsed.protocol_value
       self.port_value = parsed.port_value
       self.path_value = parsed.path_value
+      self.path_segments_value = parsed.path_segments_value
+      self.raw_value = parsed.raw_value
       self.hash_value = parsed.hash_value
       self.host_value = parsed.host_value
       self.query = parsed.query
       self.variables = parsed.variables
     }
     Json::Object(members) => {
-      self.auth_value = members.get("auth")
-      self.protocol_value = match members.get("protocol") {
+      self.raw_value = match members.get("raw") {
         Some(Json::String(value)) => Some(value)
         _ => None
       }
-      self.port_value = members.get("port")
+      match self.raw_value {
+        Some(raw) if !members.contains("protocol") &&
+          !members.contains("host") &&
+          !members.contains("path") => {
+          let parsed = Url::from_text(raw)
+          self.auth_value = parsed.auth_value
+          self.protocol_value = parsed.protocol_value
+          self.port_value = parsed.port_value
+          self.path_value = parsed.path_value
+          self.hash_value = parsed.hash_value
+          self.host_value = parsed.host_value
+          self.query = parsed.query
+          self.variables = parsed.variables
+        }
+        _ => ()
+      }
+      if !members.contains("raw") {
+        self.auth_value = members.get("auth")
+      }
+      self.protocol_value = match members.get("protocol") {
+        Some(Json::String(value)) => Some(value)
+        _ if members.contains("raw") => self.protocol_value
+        _ => None
+      }
+      self.port_value = match members.get("port") {
+        Some(value) => Some(value)
+        None if members.contains("raw") => self.port_value
+        None => None
+      }
       self.path_value = match members.get("path") {
         Some(Json::String(path)) =>
           if path.length() == 0 {
@@ -98,16 +131,41 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
             }
             Some(value.split("/").to_array().map(fn(x) { x.to_owned() }))
           }
-        Some(Json::Array(parts)) => Some(string_parts(parts))
-        _ => None
+        Some(Json::Array(parts)) => {
+          self.path_segments_value = Some(parts)
+          Some(
+            parts.map(fn(part) {
+              match part {
+                Json::String(text) => text
+                Json::Object(fields) =>
+                  match fields.get("value") {
+                    Some(Json::String(text)) => text
+                    Some(value) => @variable.js_string(value)
+                    None => ""
+                  }
+                value => @variable.js_string(value)
+              }
+            }),
+          )
+        }
+        _ if members.contains("raw") => {
+          self.path_segments_value = None
+          self.path_value
+        }
+        _ => {
+          self.path_segments_value = None
+          None
+        }
       }
       self.hash_value = match members.get("hash") {
         Some(Json::String(value)) => Some(value)
+        _ if members.contains("raw") => self.hash_value
         _ => None
       }
       self.host_value = match members.get("host") {
         Some(Json::String(host)) => Some(split_host(host))
         Some(Json::Array(parts)) => Some(string_parts(parts))
+        _ if members.contains("raw") => self.host_value
         _ => None
       }
       match members.get("query") {
@@ -129,7 +187,8 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
           })
           self.query = url_query_list(entries)
         }
-        _ => self.query = url_query_list([])
+        _ if !members.contains("raw") => self.query = url_query_list([])
+        _ => ()
       }
       match members.get("variable") {
         Some(Json::Array(items)) => {
@@ -149,7 +208,9 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
           }
           self.variables = @variable.VariableList::new(values=definitions)
         }
-        _ => self.variables = @variable.VariableList::new()
+        _ if !members.contains("raw") =>
+          self.variables = @variable.VariableList::new()
+        _ => ()
       }
     }
     _ => ()
@@ -483,9 +544,17 @@ pub fn Url::to_json(self : Url) -> Json {
     Some(value) => fields.set("port", value)
     None => ()
   }
-  match self.path_value {
-    Some(parts) => fields.set("path", Json::array(parts.map(Json::string)))
+  match self.raw_value {
+    Some(value) => fields.set("raw", Json::string(value))
     None => ()
+  }
+  match self.path_segments_value {
+    Some(parts) => fields.set("path", Json::array(parts))
+    None =>
+      match self.path_value {
+        Some(parts) => fields.set("path", Json::array(parts.map(Json::string)))
+        None => ()
+      }
   }
   match self.hash_value {
     Some(value) => fields.set("hash", Json::string(value))

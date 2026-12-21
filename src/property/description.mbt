@@ -5,11 +5,12 @@
 struct Description {
   mut content_value : String?
   mut mime_type : String?
+  extra : Map[String, Json]
 }
 
 ///|
 fn Description::empty() -> Description {
-  { content_value: None, mime_type: None, }
+  { content_value: None, mime_type: None, extra: Map([]), }
 }
 
 ///|
@@ -21,6 +22,11 @@ fn Description::new(definition : Json?) -> Description {
       description.mime_type = Some("text/plain")
     }
     Some(Json::Object(members)) => {
+      members.each(fn(key, value) {
+        if key != "content" && key != "type" {
+          description.extra.set(key, value)
+        }
+      })
       match members.get("content") {
         Some(Json::String(text)) => description.content_value = Some(text)
         _ => ()
@@ -53,6 +59,7 @@ fn Description::update(
 ///|
 fn Description::to_json(self : Description) -> Json {
   let members : Map[String, Json] = Map([])
+  self.extra.each(fn(key, value) { members.set(key, value) })
   match self.content_value {
     Some(text) => members.set("content", Json::string(text))
     None => ()

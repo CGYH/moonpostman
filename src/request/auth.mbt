@@ -258,8 +258,7 @@ pub fn RequestAuth::to_json(self : RequestAuth) -> Json {
   match self.property.to_json() {
     Json::Object(members) =>
       members.each(fn(key, value) {
-        if key != "type" &&
-          (self.definitions.get(key) is None || value is Json::Object(_)) {
+        if key != "type" && key != "_" && StandardAuthType::parse(key) is None {
           fields.set(key, value)
         }
       })

@@ -46,9 +46,9 @@ pub struct Variable {
 }
 
 ///|
-pub fn Variable::empty() -> Variable {
+fn Variable::with_property(property : @property.Property) -> Variable {
   {
-    property: @property.Property::empty(),
+    property,
     key_value: None,
     type_value: Any,
     raw_value: Undefined,
@@ -61,7 +61,7 @@ pub fn Variable::empty() -> Variable {
 
 ///|
 pub fn Variable::new(definition : Json?) -> Variable {
-  let variable = Variable::empty()
+  let variable = Variable::with_property(@property.Property::new(definition))
   match definition {
     Some(root) =>
       variable.property.retain_fields(root, [
@@ -77,6 +77,11 @@ pub fn Variable::new(definition : Json?) -> Variable {
     _ => ()
   }
   variable
+}
+
+///|
+pub fn Variable::empty() -> Variable {
+  Variable::with_property(@property.Property::empty())
 }
 
 ///|
@@ -331,6 +336,8 @@ pub fn Variable::to_json(self : Variable) -> Json {
   }
   fields.set("type", Json::string(self.type_name()))
   match self.raw_value {
+    Value(Json::Number(value, ..)) if value != value =>
+      fields.set("value", Json::null())
     Value(value) => fields.set("value", value)
     Undefined => ()
   }

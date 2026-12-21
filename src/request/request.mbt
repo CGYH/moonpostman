@@ -98,9 +98,11 @@ pub fn Request::update(self : Request, definition : Json) -> Unit {
         }
       }
       if members.contains("body") {
-        self.body_value = Some(
-          RequestBody::new(members.get("body").unwrap_or(Json::null())),
-        )
+        self.body_value = match members.get("body") {
+          Some(Json::Null) => None
+          Some(value) => Some(RequestBody::new(value))
+          None => None
+        }
       }
       match self.body_value {
         Some(body) => body.set_parent(self)
@@ -423,6 +425,31 @@ pub fn Request::to_json(self : Request) -> Json {
     None => ()
   }
   Json::object(fields)
+}
+
+///|
+pub fn Request::to_sdk_json(self : Request) -> Json {
+  self.to_json()
+}
+
+///|
+pub fn Request::to_document_json(self : Request) -> Json {
+  let result = self.to_sdk_json()
+  match (result, self.property.field("auth")) {
+    (Json::Object(fields), Some(Json::Null)) if self.auth_value is None =>
+      fields.set("auth", Json::null())
+    _ => ()
+  }
+  match (result, self.property.field("body")) {
+    (Json::Object(fields), Some(Json::Null)) => fields.set("body", Json::null())
+    _ => ()
+  }
+  match (result, self.body_value) {
+    (Json::Object(fields), Some(body)) =>
+      fields.set("body", body.to_document_json())
+    _ => ()
+  }
+  result
 }
 
 ///|

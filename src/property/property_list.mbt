@@ -441,16 +441,21 @@ pub fn[T] PropertyList::all(self : PropertyList[T]) -> Array[T] {
 }
 
 ///|
-pub fn[T] PropertyList::one(self : PropertyList[T], key : String) -> T? {
-  match self.reference.get(self.normalized_key(key)) {
-    Some(values) =>
-      if values.length() > 0 {
-        values.get(values.length() - 1)
-      } else {
-        None
-      }
-    None => None
+pub fn[T : PropertyItem] PropertyList::one(
+  self : PropertyList[T],
+  key : String,
+) -> T? {
+  let normalized = self.normalized_key(key)
+  let mut index = self.members.length() - 1
+  while index >= 0 {
+    match self.members[index].item_index_value(self.options.index_key) {
+      Some(value) if self.normalized_key(value) == normalized =>
+        return Some(self.members[index])
+      _ => ()
+    }
+    index -= 1
   }
+  None
 }
 
 ///|
@@ -537,8 +542,11 @@ pub fn[T] PropertyList::idx(self : PropertyList[T], index : Int32) -> T? {
 }
 
 ///|
-pub fn[T] PropertyList::has_key(self : PropertyList[T], key : String) -> Bool {
-  self.reference.contains(self.normalized_key(key))
+pub fn[T : PropertyItem] PropertyList::has_key(
+  self : PropertyList[T],
+  key : String,
+) -> Bool {
+  self.one(key) is Some(_)
 }
 
 ///|

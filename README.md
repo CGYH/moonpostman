@@ -31,7 +31,7 @@ uses only the MoonBit core library.
 From [mooncakes.io](https://mooncakes.io/docs/CGYH/moonpostman):
 
 ```sh
-moon add CGYH/moonpostman@0.1.1
+moon add CGYH/moonpostman@0.1.2
 ```
 
 Import the packages used by your program in its `moon.pkg`:
@@ -119,6 +119,15 @@ omits them, but those generated IDs differ between separate construction runs.
 - `collection_to_canonical_json` uses the Collection root field order.
 - `parse_json` exposes the core parser's error rather than returning an empty
   object; duplicate keys use the last value.
+- `Collection::from_document_json` validates external document structure and
+  reports the field path for a missing `info`/`name`, invalid item/request
+  shape or non-string HTTP method. Use it for untrusted documents rather than
+  permissive `Collection::new` construction.
+- `Collection::to_document_json`, `Request::to_document_json` and
+  `Response::to_document_json` preserve explicit nulls and represented
+  document extensions. `collection_to_canonical_json` uses the same
+  document-preserving projection. `Request::to_sdk_json` is the upstream-style
+  normalized view for callers that need it.
 - Unknown fields retained by a model are preserved. This is a deliberate
   extension-retention contract, not a claim of byte-for-byte identity with the
   JavaScript implementation.
@@ -135,7 +144,7 @@ provide:
 - `postman-runtime`.
 
 See [the compliance matrix](docs/compliance.md) for the complete 37-file,
-1,219-static-declaration accounting and the meanings of `MIGRATED`,
+1,220-static-call-site accounting and the meanings of `MIGRATED`,
 `DIFFERENT`, `OUT_OF_SCOPE` and `UPSTREAM_SKIPPED`. `DIFFERENT` is not a passing
 compatibility claim.
 

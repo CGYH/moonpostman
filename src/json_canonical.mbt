@@ -33,7 +33,7 @@ pub fn parse_json(text : String) -> Json raise @json.ParseError {
 /// Serializes a collection with v2.1's public field order and deterministic
 /// ordering for all nested extension objects.
 pub fn collection_to_canonical_json(collection : @request.Collection) -> String {
-  canonical_json_ordered(collection.to_json(), [
+  canonical_json_ordered(collection.to_document_json(), [
     "info", "item", "event", "auth", "variable",
   ])
 }

@@ -53,21 +53,45 @@ command -v moon > /dev/null 2>&1 || die "moon is not on PATH"
 version_report="$(moon version --all)"
 echo "${version_report}"
 moonc_version="$(echo "${version_report}" |
-  sed -n 's/^moonc v\{0,1\}\([^ +]*\).*/\1/p' | head -n 1)"
+  sed -n 's/^moonc v\{0,1\}\([^ ]*\).*/\1/p' | head -n 1)"
 installed_release="$(echo "${version_report}" |
   sed -n 's/^moon \([^ ]*\).*/\1/p' | head -n 1)"
 [[ -n "${moonc_version}" ]] || die "cannot parse moonc version"
 
-if ! printf '%s\n%s\n' "${moonc_floor}" "${moonc_version}" | sort -V -C; then
-  die "moonc ${moonc_version} is older than required ${moonc_floor}"
-fi
-# A compiler release may have multiple build hashes. Require at least the
-# verified build when the release is the same rc1 compiler generation.
-if [[ "${moonc_version}" == 1.0.0-rc1+* ]]; then
-  installed_hash="${moonc_version#1.0.0-rc1+}"
-  if [[ "${installed_hash}" < "3c0520448" ]]; then
-    die "moonc build ${installed_hash} predates verified build 3c0520448"
+# Compare semantic versions without treating a final release as older than
+# its prereleases. Build metadata is retained for diagnostics, not ordering.
+version_core="${moonc_version%%+*}"
+floor_core="${moonc_floor%%+*}"
+installed_numbers="${version_core%%-*}"
+floor_numbers="${floor_core%%-*}"
+installed_prerelease="${version_core#${installed_numbers}}"
+floor_prerelease="${floor_core#${floor_numbers}}"
+installed_major="${installed_numbers%%.*}"
+floor_major="${floor_numbers%%.*}"
+installed_minor="${installed_numbers#*.}"
+installed_minor="${installed_minor%%.*}"
+floor_minor="${floor_numbers#*.}"
+floor_minor="${floor_minor%%.*}"
+installed_patch="${installed_numbers##*.}"
+floor_patch="${floor_numbers##*.}"
+version_is_older=false
+if (( installed_major < floor_major )); then
+  version_is_older=true
+elif (( installed_major == floor_major && installed_minor < floor_minor )); then
+  version_is_older=true
+elif (( installed_major == floor_major && installed_minor == floor_minor && installed_patch < floor_patch )); then
+  version_is_older=true
+elif [[ "${installed_numbers}" == "${floor_numbers}" &&
+  "${installed_prerelease}" != "${floor_prerelease}" ]]; then
+  if [[ "${floor_prerelease}" == "${floor_core}" ]]; then
+    version_is_older=true
+  elif [[ "${installed_prerelease}" != "${version_core}" &&
+    "${installed_prerelease}" < "${floor_prerelease}" ]]; then
+    version_is_older=true
   fi
+fi
+if [[ "${version_is_older}" == true ]]; then
+  die "moonc ${moonc_version} is older than required ${moonc_floor}"
 fi
 if [[ -n "${installed_release}" && "${installed_release}" != "${verified_release}" ]]; then
   echo "::warning title=install-toolchain::installed ${installed_release}; verified release is ${verified_release}"

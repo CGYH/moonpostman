@@ -266,6 +266,30 @@ pub fn Item::to_json(self : Item) -> Json {
 }
 
 ///|
+pub fn Item::to_document_json(self : Item) -> Json {
+  let result = self.to_json()
+  match (result, self.request_value) {
+    (Json::Object(fields), Some(request)) =>
+      fields.set("request", request.to_document_json())
+    _ => ()
+  }
+  match result {
+    Json::Object(fields) =>
+      match fields.get("response") {
+        Some(Json::Array(_)) => {
+          let responses = self.responses_value
+            .all()
+            .map(fn(response) { response.to_document_json() })
+          fields.set("response", Json::array(responses))
+        }
+        _ => ()
+      }
+    _ => ()
+  }
+  result
+}
+
+///|
 pub impl @property.PropertyOwner for Item with fn owner_uid(self) {
   @property.PropertyOwner::owner_uid(self.property)
 }
