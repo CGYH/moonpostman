@@ -306,11 +306,43 @@ value always encodes to the same bytes regardless of insertion order.
 `src/json_canonical_test.mbt` encodes one document 50 times and asserts the
 text is unchanged, and re-encodes a parsed document to the same text.
 
+## Release verification — 0.1.0
+
+The publication candidate was exported from commit
+`e040fbe1c862a2973b80741fff958ac21475db4a`, then built and tested in that
+clean export. All four targets again passed 301/301 tests and the example.
+`moon publish` ran once from that export and returned `Server status: 200 OK`;
+its pre-upload extracted-package check passed. This did not create a second
+registry version.
+
+GitHub Actions run `50717384655`, for the same commit, completed successfully
+with all four jobs: native, js, wasm and wasm-gc. The installer reported that
+CI used the newer Moon release `0.1.20261207` while `.moonbit-version` records
+the locally verified `0.1.20261126`; this is an informational warning, not a
+failed compiler-floor assertion.
+
+The mooncakes manifest at `https://mooncakes.io/api/v0/manifest/CGYH/moonpostman`
+was read after publication and reports:
+
+- `latest_version: 0.1.0`;
+- `build_status: success`;
+- `yanked: false`;
+- checksum `c71bf65ef7fadd326c3730fda7c0ba3d6cab4a54e6239592277778e8b7d1c9a6`,
+  matching the clean-export archive.
+
+A newly created consumer outside the repository ran
+`moon add CGYH/moonpostman@0.1.0`. `moon tree` resolved that exact registry
+version. All 70 downloaded files are byte-for-byte identical to the candidate
+archive, including the README, license and third-party notices. The README's
+code block passed `moon check --target all --deny-warn` in this consumer and
+`moon run . --target native` printed `say-hello`.
+
+The source code, GitHub commit, registry latest release and independently
+downloaded package therefore refer to the same reviewed 0.1.0 content.
+
 ## Not covered by this record
 
-- identical runtime behavior for declarations recorded as DIFFERENT or OUT_OF_SCOPE;
-- remote GitHub Actions results, registry build status and independent registry
-  download validation, which are recorded separately after those operations.
+- identical runtime behavior for declarations recorded as DIFFERENT or OUT_OF_SCOPE.
 
-This record does not convert a local package archive into a claim that the
-registry has accepted or built the release.
+The compatibility matrix remains the authoritative statement of those
+boundaries; successful publication does not change them.
