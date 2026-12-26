@@ -1251,6 +1251,65 @@ fn faker_locale_state() -> Array[String] {
 }
 
 ///|
+fn faker_locale_iban_alpha() -> Array[String] {
+  [
+    "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
+    "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+  ]
+}
+
+///|
+fn faker_locale_iban_pattern10() -> Array[String] {
+  ["01", "02", "03", "04", "05", "06", "07", "08", "09"]
+}
+
+///|
+fn faker_locale_iban_pattern100() -> Array[String] {
+  ["001", "002", "003", "004", "005", "006", "007", "008", "009"]
+}
+
+///|
+fn faker_locale_bic_countries() -> Array[String] {
+  [
+    "AC", "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AN", "AO", "AQ", "AR", "AS",
+    "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI",
+    "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS", "BT", "BU", "BV", "BW", "BY",
+    "BZ", "CA", "CC", "CD", "CE", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CN",
+    "CO", "CP", "CR", "CS", "CS", "CU", "CV", "CW", "CX", "CY", "CZ", "DD", "DE",
+    "DG", "DJ", "DK", "DM", "DO", "DZ", "EA", "EC", "EE", "EG", "EH", "ER", "ES",
+    "ET", "EU", "FI", "FJ", "FK", "FM", "FO", "FR", "FX", "GA", "GB", "GD", "GE",
+    "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU",
+    "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU", "IC", "ID", "IE", "IL", "IM",
+    "IN", "IO", "IQ", "IR", "IS", "IT", "JE", "JM", "JO", "JP", "KE", "KG", "KH",
+    "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK",
+    "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH",
+    "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW",
+    "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR",
+    "NT", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN",
+    "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB",
+    "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR",
+    "SS", "ST", "SU", "SV", "SX", "SY", "SZ", "TA", "TC", "TD", "TF", "TG", "TH",
+    "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG",
+    "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS",
+    "YE", "YT", "YU", "ZA", "ZM", "ZR", "ZW",
+  ]
+}
+
+///|
+fn faker_locale_ua_languages() -> Array[String] {
+  [
+    "AB", "AF", "AN", "AR", "AS", "AZ", "BE", "BG", "BN", "BO", "BR", "BS", "CA",
+    "CE", "CO", "CS", "CU", "CY", "DA", "DE", "EL", "EN", "EO", "ES", "ET", "EU",
+    "FA", "FI", "FJ", "FO", "FR", "FY", "GA", "GD", "GL", "GV", "HE", "HI", "HR",
+    "HT", "HU", "HY", "ID", "IS", "IT", "JA", "JV", "KA", "KG", "KO", "KU", "KW",
+    "KY", "LA", "LB", "LI", "LN", "LT", "LV", "MG", "MK", "MN", "MO", "MS", "MT",
+    "MY", "NB", "NE", "NL", "NN", "NO", "OC", "PL", "PT", "RM", "RO", "RU", "SC",
+    "SE", "SK", "SL", "SO", "SQ", "SR", "SV", "SW", "TK", "TR", "TY", "UK", "UR",
+    "UZ", "VI", "VO", "YI", "ZH",
+  ]
+}
+
+///|
 fn faker_locale_mime_type() -> Array[String] {
   [
     "application/1d-interleaved-parityfec", "application/3gpdash-qoe-report+xml",
@@ -2110,5 +2169,79 @@ fn faker_locale_bank_account_name() -> Array[String] {
   [
     "Checking Account", "Savings Account", "Money Market Account", "Investment Account",
     "Home Loan Account", "Credit Card Account", "Auto Loan Account", "Personal Loan Account",
+  ]
+}
+
+///|
+fn faker_iban_formats() -> Array[(String, Array[(String, Int32)])] {
+  [
+    ("AL", [("n", 8), ("c", 16)]),
+    ("AD", [("n", 8), ("c", 12)]),
+    ("AT", [("n", 5), ("n", 11)]),
+    ("AZ", [("a", 4), ("n", 20)]),
+    ("BH", [("a", 4), ("c", 14)]),
+    ("BE", [("n", 3), ("n", 9)]),
+    ("BA", [("n", 6), ("n", 10)]),
+    ("BR", [("n", 13), ("n", 10), ("a", 1), ("c", 1)]),
+    ("BG", [("a", 4), ("n", 6), ("c", 8)]),
+    ("CR", [("n", 3), ("n", 14)]),
+    ("HR", [("n", 7), ("n", 10)]),
+    ("CY", [("n", 8), ("c", 16)]),
+    ("CZ", [("n", 10), ("n", 10)]),
+    ("DK", [("n", 4), ("n", 10)]),
+    ("DO", [("a", 4), ("n", 20)]),
+    ("TL", [("n", 3), ("n", 16)]),
+    ("EE", [("n", 4), ("n", 12)]),
+    ("FO", [("n", 4), ("n", 10)]),
+    ("FI", [("n", 6), ("n", 8)]),
+    ("FR", [("n", 10), ("c", 11), ("n", 2)]),
+    ("GE", [("a", 2), ("n", 16)]),
+    ("DE", [("n", 8), ("n", 10)]),
+    ("GI", [("a", 4), ("c", 15)]),
+    ("GR", [("n", 7), ("c", 16)]),
+    ("GL", [("n", 4), ("n", 10)]),
+    ("GT", [("c", 4), ("c", 4), ("c", 16)]),
+    ("HU", [("n", 8), ("n", 16)]),
+    ("IS", [("n", 6), ("n", 16)]),
+    ("IE", [("c", 4), ("n", 6), ("n", 8)]),
+    ("IL", [("n", 6), ("n", 13)]),
+    ("IT", [("a", 1), ("n", 10), ("c", 12)]),
+    ("JO", [("a", 4), ("n", 4), ("n", 18)]),
+    ("KZ", [("n", 3), ("c", 13)]),
+    ("XK", [("n", 4), ("n", 12)]),
+    ("KW", [("a", 4), ("c", 22)]),
+    ("LV", [("a", 4), ("c", 13)]),
+    ("LB", [("n", 4), ("c", 20)]),
+    ("LI", [("n", 5), ("c", 12)]),
+    ("LT", [("n", 5), ("n", 11)]),
+    ("LU", [("n", 3), ("c", 13)]),
+    ("MK", [("n", 3), ("c", 10), ("n", 2)]),
+    ("MT", [("a", 4), ("n", 5), ("c", 18)]),
+    ("MR", [("n", 10), ("n", 13)]),
+    ("MU", [("a", 4), ("n", 4), ("n", 15), ("a", 3)]),
+    ("MC", [("n", 10), ("c", 11), ("n", 2)]),
+    ("MD", [("c", 2), ("c", 18)]),
+    ("ME", [("n", 3), ("n", 15)]),
+    ("NL", [("a", 4), ("n", 10)]),
+    ("NO", [("n", 4), ("n", 7)]),
+    ("PK", [("a", 4), ("n", 16)]),
+    ("PS", [("c", 4), ("n", 9), ("n", 12)]),
+    ("PL", [("n", 8), ("n", 16)]),
+    ("PT", [("n", 8), ("n", 13)]),
+    ("QA", [("a", 4), ("c", 21)]),
+    ("RO", [("a", 4), ("c", 16)]),
+    ("SM", [("a", 1), ("n", 10), ("c", 12)]),
+    ("SA", [("n", 2), ("c", 18)]),
+    ("RS", [("n", 3), ("n", 15)]),
+    ("SK", [("n", 10), ("n", 10)]),
+    ("SI", [("n", 5), ("n", 10)]),
+    ("ES", [("n", 10), ("n", 10)]),
+    ("SE", [("n", 3), ("n", 17)]),
+    ("CH", [("n", 5), ("c", 12)]),
+    ("TN", [("n", 5), ("n", 15)]),
+    ("TR", [("n", 5), ("n", 1), ("n", 16)]),
+    ("AE", [("n", 3), ("n", 16)]),
+    ("GB", [("a", 4), ("n", 6), ("n", 8)]),
+    ("VG", [("c", 4), ("n", 16)]),
   ]
 }

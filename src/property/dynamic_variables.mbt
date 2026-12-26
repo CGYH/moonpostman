@@ -78,9 +78,8 @@ pub fn DynamicVariables::lookup(
 }
 
 ///|
-/// Remaining 114 dynamic keys (Faker 5.5.3 English datasets). Some keys still
-/// use fixed sample pools; the expanded phone, network and coordinate domains
-/// are generated from injected random units instead of enumerated samples.
+/// Remaining 114 dynamic keys (Faker 5.5.3 English datasets). Finite
+/// selections and format generators use injected random units.
 fn DynamicVariables::dynamic_faker_value(
   self : DynamicVariables,
   key : String,
@@ -345,9 +344,13 @@ fn DynamicVariables::dynamic_faker_value(
       }
       Some(result.to_string())
     }
+    "$randomBankAccountIban" => Some(self.dynamic_iban())
+    "$randomBankAccountBic" => Some(self.dynamic_bic())
+    "$randomBitcoin" => Some(self.dynamic_bitcoin())
+    "$randomUserAgent" => Some(self.dynamic_user_agent())
     "$randomImageDataUri" => Some(self.dynamic_image_data_uri())
     _ =>
-      match dynamic_faker_samples(key) {
+      match dynamic_faker_finite_values(key) {
         Some(samples) => Some(pick_faker_sample(samples, (self.random_unit)()))
         None => None
       }

@@ -43,7 +43,17 @@ const currency = Object.entries(defs.finance.currency);
 const mimeTypes = defs.system.mimeTypes;
 const mimeKeys = Object.keys(mimeTypes);
 const commonMimeTypes = ['application/pdf', 'audio/mpeg', 'audio/wav', 'image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/mpeg', 'text/html'];
+const iban = require(path.join(root,'lib/iban'));
+const uaSource = fs.readFileSync(path.join(root,'vendor/user-agent.js'),'utf8');
+const lang = uaSource.match(/function randomLang\(\) \{\s*return rnd\(\[([\s\S]*?)\]\);/);
+if (!lang) throw Error('Missing pinned UA language list');
+const uaLanguages = [...lang[1].matchAll(/'([A-Z]{2})'/g)].map(x=>x[1]);
 const derived = {
+  iban_alpha: iban.alpha,
+  iban_pattern10: iban.pattern10,
+  iban_pattern100: iban.pattern100,
+  bic_countries: iban.iso3166,
+  ua_languages: uaLanguages,
   mime_type: mimeKeys,
   file_type: [...new Set(mimeKeys.map(k=>k.split('/')[0]))],
   file_ext: [...new Set(Object.values(mimeTypes).flatMap(v=>v.extensions || []))],
@@ -59,4 +69,5 @@ for (const [name, list] of Object.entries(tables)) {
   if (!Array.isArray(list) || list.some(x => typeof x !== 'string')) throw Error(`Invalid ${name}`);
   out += `///|\nfn faker_locale_${name}() -> Array[String] {\n  [\n${list.map(x=>'    '+JSON.stringify(x)+',').join('\n')}\n  ]\n}\n\n`;
 }
+out += '///|\nfn faker_iban_formats() -> Array[(String, Array[(String, Int)])] {\n  [\n' + iban.formats.map(f => '    (' + JSON.stringify(f.country) + ', [' + f.bban.map(b => '(' + JSON.stringify(b.type) + ', ' + b.count + ')').join(', ') + ']),').join('\n') + '\n  ]\n}\n';
 fs.writeFileSync(path.join(__dirname,'../../src/property/dynamic_faker_locale_data.mbt'), out);

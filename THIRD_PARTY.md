@@ -4,7 +4,7 @@ MoonPostman is an independent MoonBit implementation of the Postman Collection
 v2.1 document format. The package does not redistribute source code, tests,
 fixtures, examples, documentation or schemas copied from another project,
 except the HTTP reason/detail data, generated MIME/signature tables, the
-vendored encoding core and the generated Faker sample data identified below.
+vendored encoding core and the generated Faker locale data identified below.
 Observable behavior and public test fixtures were used as compatibility
 references; no upstream JavaScript or npm dependency is linked or bundled.
 
@@ -88,13 +88,13 @@ by hand.
 
 | Project | Version | License | Role |
 | --- | --- | --- | --- |
-| [@faker-js/faker](https://github.com/faker-js/faker) | 5.5.3 | MIT | English-locale generator data and sample domains used for the 114 V2 dynamic-variable keys. |
+| [@faker-js/faker](https://github.com/faker-js/faker) | 5.5.3 | MIT | English-locale generator data and formats used for the 114 V2 dynamic-variable keys. |
 
 `src/property/dynamic_faker_data.mbt` is generated from the pinned Faker 5.5.3
 English locale generators; the source license is copied as
-`src/property/LICENSE-faker`. Remaining sample-based keys use fixed pools of
-real generated samples, generally capped at 24; these are not exhaustive
-Faker generators. The full 36-character alphanumeric alphabet is from Faker
+`src/property/LICENSE-faker`. Previous fixed real-sample pools have been removed in favor of full finite
+domains, constant default outputs, and procedural generators. This does not
+by itself establish full semantic parity for every generator. The full 36-character alphanumeric alphabet is from Faker
 5.5.3 `lib/random.js`. The full directory-path list is taken from the pinned
 Postman Collection 5.3.1 `lib/superstring/dynamic-variables.js` (Apache-2.0;
 reference license below). Phone, IPv4/IPv6, MAC, RGB and coordinate generation
@@ -114,7 +114,11 @@ Lorem text, random words, street addresses, hacker phrases, filenames, MIME
 types and file extensions use the full source tables, default composition
 branches and ordered MIME sets. Passwords draw uniformly from the default
 ASCII word-character alphabet (including underscore); this avoids unbounded
-rejection on a constant injected source.
+rejection on a constant injected source. BIC, IBAN and Bitcoin fixture text
+use the pinned finance format domains and IBAN checksum logic. The historical
+user-agent format generator is ported from Faker 5.5.3 vendor/user-agent.js
+(Jeffrey Mealo, MIT; based on Luka Pusic, Beer-Ware), with the original
+notices preserved in src/property/LICENSE-user-agent.
 UUID, boolean, semver,
 locale, avatar and date keys also use injected sources. No JS runtime
 or Faker package is linked at runtime. Date text uses a UTC `GMT+0000`
@@ -127,7 +131,7 @@ toolchain and the vendored `src/internal_encoding` source and Faker data
 described above. No registry dependency is declared for the encoding or Faker
 data. The Node.js packages used by the reference implementation are not runtime
 dependencies and are not redistributed here, except the generated encoding
-tables and Faker sample data noted above. JavaScript execution and network
+tables and Faker locale data noted above. JavaScript execution and network
 transport are outside this package's scope.
 
 ## Reference implementation license

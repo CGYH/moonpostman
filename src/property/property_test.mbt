@@ -2048,3 +2048,481 @@ test "V2 MIME and extension full pinned domains are reachable" {
     assert_eq(values.length(), count, msg=key)
   }
 }
+
+///|
+test "V2 finance formats and user agents match pinned upstream deterministic sources" {
+  for
+    (unit, iban, bic, bitcoin, ua) in [
+      (
+        0.007352941176470588, "AL37010101000000000000000000", "AAAAADA1AAA", "1111111111111111111111111",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/13.0.800.0 Safari/531.0.0",
+      ),
+      (
+        0.022058823529411766, "AD8701010100000000000000", "AAAAAIA1AAA", "1222222222222222222222222",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/13.0.802.0 Safari/531.0.0",
+      ),
+      (
+        0.03676470588235294, "AT690101001010101010", "AAAAAOA1AAA", "1333333333333333333333333",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/13.0.803.0 Safari/531.0.0",
+      ),
+      (
+        0.051470588235294115, "AZ62BBBB01010101010101010100", "BBBAATB1BAB", "1333333333333333333333333",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/14.0.805.0 Safari/531.0.0",
+      ),
+      (
+        0.0661764705882353, "BH32BBBB00000000000000", "BBBAAZB1BAB", "1444444444444444444444444",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/14.0.806.0 Safari/531.0.0",
+      ),
+      (
+        0.08088235294117647, "BE56010010101010", "CCCABEC1CAC", "1555555555555555555555555",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/15.0.808.0 Safari/531.0.0",
+      ),
+      (
+        0.09558823529411764, "BA590101000101010100", "CCCABIC1CAC", "1666666666666666666666666",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/15.0.809.0 Safari/531.0.0",
+      ),
+      (
+        0.11029411764705882, "BR4301010101010110101010111C1", "CCCABNC1111", "17777777777777777777777777",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/15.0.811.0 Safari/531.0.0",
+      ),
+      (
+        0.125, "BG54DDDD02021111111111", "DDDABSD1111", "18888888888888888888888888",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/16.0.812.0 Safari/532.0.0",
+      ),
+      (
+        0.13970588235294118, "CR2702102020202020211", "DDDABWD1111", "19999999999999999999999999",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/16.0.813.0 Safari/532.0.0",
+      ),
+      (
+        0.15441176470588236, "HR8802020210202020211", "EEEACCE1111", "19999999999999999999999999",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/17.0.815.0 Safari/532.0.0",
+      ),
+      (
+        0.16911764705882354, "CY02020202111111111111111111", "EEEACGE1111", "1aaaaaaaaaaaaaaaaaaaaaaaaa",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/17.0.816.0 Safari/532.0.0",
+      ),
+      (
+        0.18382352941176472, "CZ5002020202110202020211", "EEEACLE1111", "1bbbbbbbbbbbbbbbbbbbbbbbbb",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/17.0.818.0 Safari/532.0.0",
+      ),
+      (
+        0.19852941176470587, "DK4402110202020211", "FFFACPF1111", "1ccccccccccccccccccccccccc",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/18.0.819.0 Safari/532.0.0",
+      ),
+      (
+        0.21323529411764705, "DO68FFFF02020202020202020222", "FFFECSF1222", "1dddddddddddddddddddddddddd",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/18.0.821.0 Safari/532.0.0",
+      ),
+      (
+        0.22794117647058823, "TL160320303030303030322", "FFFECXF1222", "1eeeeeeeeeeeeeeeeeeeeeeeeee",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/19.0.822.0 Safari/532.0.0",
+      ),
+      (
+        0.2426470588235294, "EE570322030303030322", "GGGEDEG1222", "1ffffffffffffffffffffffffff",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/532.0.0 (KHTML, like Gecko) Chrome/19.0.824.0 Safari/532.0.0",
+      ),
+      (
+        0.25735294117647056, "FO7103220303030322", "GGGEDMG1222", "1ffffffffffffffffffffffffff",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/533.0.0 (KHTML, like Gecko) Chrome/19.0.825.0 Safari/533.0.0",
+      ),
+      (
+        0.27205882352941174, "FI6603032203030322", "HHHEECH1222", "1gggggggggggggggggggggggggg",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/533.0.0 (KHTML, like Gecko) Chrome/20.0.827.0 Safari/533.0.0",
+      ),
+      (
+        0.2867647058823529, "FR9403030303222222222222222", "HHHEERH1222", "1hhhhhhhhhhhhhhhhhhhhhhhhhh",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/533.0.0 (KHTML, like Gecko) Chrome/20.0.828.0 Safari/533.0.0",
+      ),
+      (
+        0.3014705882352941, "GE88HH3333333333333333", "HHHEFIH1333", "1iiiiiiiiiiiiiiiiiiiiiiiiiii",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/533.0.0 (KHTML, like Gecko) Chrome/21.0.830.0 Safari/533.0.0",
+      ),
+      (
+        0.3161764705882353, "DE20333333333333333333", "IIIEFOI1333", "1jjjjjjjjjjjjjjjjjjjjjjjjjjj",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/533.0.0 (KHTML, like Gecko) Chrome/21.0.831.0 Safari/533.0.0",
+      ),
+      (
+        0.33088235294117646, "GI32IIII333333333333333", "IIIEGBI1333", "1kkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/533.0.0 (KHTML, like Gecko) Chrome/21.0.833.0 Safari/533.0.0",
+      ),
+      (
+        0.34558823529411764, "GR5733333333333333333333333", "IIIEGGI1333", "1mmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/533.1.1 (KHTML, like Gecko) Chrome/22.0.834.0 Safari/533.1.1",
+      ),
+      (
+        0.3602941176470588, "GL0533333333333333", "JJJEGMJ1333", "1mmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/533.1.1 (KHTML, like Gecko) Chrome/22.0.836.0 Safari/533.1.1",
+      ),
+      (
+        0.375, "GT74333333333333333333333333", "JJJEGRJ1333", "1nnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/534.1.1 (KHTML, like Gecko) Chrome/23.0.837.0 Safari/534.1.1",
+      ),
+      (
+        0.3897058823529412, "HU62333333333333333333333333", "KKKEGWK1333", "1ooooooooooooooooooooooooooo",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/534.1.1 (KHTML, like Gecko) Chrome/23.0.838.0 Safari/534.1.1",
+      ),
+      (
+        0.40441176470588236, "IS494444444444444444444444", "KKKIHMK1", "1pppppppppppppppppppppppppppp",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/534.1.1 (KHTML, like Gecko) Chrome/23.0.840.0 Safari/534.1.1",
+      ),
+      (
+        0.41911764705882354, "IE02444444444444444444", "KKKIHUK1", "1qqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/534.1.1 (KHTML, like Gecko) Chrome/24.0.841.0 Safari/534.1.1",
+      ),
+      (
+        0.4338235294117647, "IL694444444444444444444", "LLLIILL1", "1rrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/534.1.1 (KHTML, like Gecko) Chrome/24.0.843.0 Safari/534.1.1",
+      ),
+      (
+        0.4485294117647059, "IT33L4444444444444444444444", "LLLIIQL1", "1ssssssssssssssssssssssssssss",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/534.1.1 (KHTML, like Gecko) Chrome/25.0.844.0 Safari/534.1.1",
+      ),
+      (
+        0.4632352941176471, "JO80MMMM4444444444444444444444", "MMMIJEM1", "1ssssssssssssssssssssssssssss",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 5.1; Trident/5.0)",
+      ),
+      (
+        0.47794117647058826, "KZ514444444444444444", "MMMIKEM1", "1tttttttttttttttttttttttttttt",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 5.1; Trident/5.0)",
+      ),
+      (
+        0.49264705882352944, "XK764444444444444444", "MMMIKMM1", "1uuuuuuuuuuuuuuuuuuuuuuuuuuuu",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 5.1; Trident/5.0)",
+      ),
+      (
+        0.5073529411764706, "KW38NNNN5555555555555555555555", "NNNIKWN1", "3vvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.2; Trident/5.1; .NET CLR 3.5.55661.5)",
+      ),
+      (
+        0.5220588235294118, "LV68NNNN5555555555555", "NNNILBN1", "3wwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.2; Trident/5.1; .NET CLR 3.5.56985.5)",
+      ),
+      (
+        0.5367647058823529, "LB27555555555555555555555555", "NNNILRN1", "3xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.2; Trident/5.1; .NET CLR 3.5.58308.5)",
+      ),
+      (
+        0.5514705882352942, "LI7655555555555555555", "OOOILVO1", "3xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.2; Trident/5.1; .NET CLR 3.5.59632.5)",
+      ),
+      (
+        0.5661764705882353, "LT715555555555555555", "OOOIMDO1", "3yyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.2; Trident/5.1; .NET CLR 3.5.60955.5)",
+      ),
+      (
+        0.5808823529411765, "LU685555555555555555", "PPPIMHP1", "3zzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.2; Trident/5.1; .NET CLR 3.5.62279.5)",
+      ),
+      (
+        0.5955882352941176, "MK53555555555555555", "PPPIMNP1", "3AAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.2; Trident/5.1; .NET CLR 3.5.63602.5)",
+      ),
+      (
+        0.6102941176470589, "MT23PPPP66666666666666666666666", "PPPOMQP1", "3BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.6.64926.6)",
+      ),
+      (
+        0.625, "MR9066666666666666666666666", "QQQOMUQ1", "3CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.6.66250.6)",
+      ),
+      (
+        0.6397058823529411, "MU38QQQQ6666666666666666666QQQ", "QQQOMYQ1", "3DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.6.67573.6)",
+      ),
+      (
+        0.6544117647058824, "MC3866666666666666666666666", "RRRONER1", "3DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.6.68897.6)",
+      ),
+      (
+        0.6691176470588235, "MD2066666666666666666666", "RRRONLR1", "3EEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.6.70220.6)",
+      ),
+      (
+        0.6838235294117647, "ME20666666666666666666", "RRRONTR1", "3FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.6.71544.6)",
+      ),
+      (
+        0.6985294117647058, "NL43SSSS6666666666", "SSSOPAS1", "3GGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.6.72867.6)",
+      ),
+      (
+        0.7132352941176471, "NO2677777777777", "SSSOPHS1", "3HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.7.74191.7)",
+      ),
+      (
+        0.7279411764705882, "PK20SSSS7777777777777777", "SSSOPNS1", "3JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ",
+        "Mozilla/5.0 (Windows NT 6.2; Win64; x64; rv:13.7) Gecko/20100101 Firefox/13.7.7",
+      ),
+      (
+        0.7426470588235294, "PS657777777777777777777777777", "TTTOPWT1", "3KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+        "Mozilla/5.0 (Windows NT 6.2; Win64; x64; rv:13.7) Gecko/20100101 Firefox/13.7.7",
+      ),
+      (
+        0.7573529411764706, "PL02777777777777777777777777", "TTTOROT1", "3KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+        "Mozilla/5.0 (Windows NT 6.3; Win64; x64; rv:13.7) Gecko/20100101 Firefox/13.7.7",
+      ),
+      (
+        0.7720588235294118, "PT94777777777777777777777", "UUUOSAU1", "3LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+        "Mozilla/5.0 (Windows NT 6.3; Win64; x64; rv:13.7) Gecko/20100101 Firefox/13.7.7",
+      ),
+      (
+        0.7867647058823529, "QA40UUUU777777777777777777777", "UUUOSEU1", "3MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+        "Mozilla/5.0 (Windows NT 6.3; Win64; x64; rv:13.7) Gecko/20100101 Firefox/13.7.7",
+      ),
+      (
+        0.8014705882352942, "RO96UUUUUUUUUUUUUUUUUUUU", "UUUUSIU1", "3NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+        "Mozilla/5.0 (Windows NT 6.3; Win64; x64; rv:13.8) Gecko/20100101 Firefox/13.8.8",
+      ),
+      (
+        0.8161764705882353, "SM64V8888888888VVVVVVVVVVVV", "VVVUSMV1", "3PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "Mozilla/5.0 (Windows NT 6.3; Win64; x64; rv:13.8) Gecko/20100101 Firefox/13.8.8",
+      ),
+      (
+        0.8308823529411765, "SA1288VVVVVVVVVVVVVVVVVV", "VVVUSSV1", "3QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ",
+        "Mozilla/5.0 (Windows NT 6.3; Win64; x64; rv:14.8) Gecko/20100101 Firefox/14.8.8",
+      ),
+      (
+        0.8455882352941176, "RS84888888888888888888", "VVVUSXV1", "3RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10.10.8; rv:14.8) Gecko/20100101 Firefox/14.8.8",
+      ),
+      (
+        0.8602941176470589, "SK9588888888888888888888", "WWWUTCW1", "3RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10.10.8; rv:14.8) Gecko/20100101 Firefox/14.8.8",
+      ),
+      (
+        0.875, "SI94888888888888888", "WWWUTHW1", "3SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10.10.8; rv:14.8) Gecko/20100101 Firefox/14.8.8",
+      ),
+      (
+        0.8897058823529411, "ES0388888888888888888888", "XXXUTMX1", "3TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10.10.8; rv:14.8) Gecko/20100101 Firefox/14.8.8",
+      ),
+      (
+        0.9044117647058824, "SE9199999999999999999999", "XXXUTTX1", "3UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10.10.9; rv:14.9) Gecko/20100101 Firefox/14.9.9",
+      ),
+      (
+        0.9191176470588235, "CH5099999XXXXXXXXXXXX", "XXXUUAX1", "3VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_10_9 rv:6.0; TY) AppleWebKit/538.2.2 (KHTML, like Gecko) Version/7.1.10 Safari/538.2.2",
+      ),
+      (
+        0.9338235294117647, "TN5599999999999999999999", "YYYUUYY1", "3WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_10_9 rv:6.0; UK) AppleWebKit/538.2.2 (KHTML, like Gecko) Version/7.1.10 Safari/538.2.2",
+      ),
+      (
+        0.9485294117647058, "TR789999999999999999999999", "YYYUVEY1", "3XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_10_9 rv:6.0; UZ) AppleWebKit/538.2.2 (KHTML, like Gecko) Version/7.1.10 Safari/538.2.2",
+      ),
+      (
+        0.9632352941176471, "AE199999999999999999999", "ZZZUVUZ1", "3XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_10_9 rv:6.0; VI) AppleWebKit/538.2.2 (KHTML, like Gecko) Version/7.1.10 Safari/538.2.2",
+      ),
+      (
+        0.9779411764705882, "GB10ZZZZ99999999999999", "ZZZUYTZ1", "3YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+        "Mozilla/5.0 (Macintosh; U; PPC Mac OS X 10_10_9 rv:6.0; VO) AppleWebKit/538.2.2 (KHTML, like Gecko) Version/7.1.10 Safari/538.2.2",
+      ),
+      (
+        0.9926470588235294, "VG81ZZZZ9999999999999999", "ZZZUZRZ1", "3ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+        "Opera/14.99 (X11; Linux x86_64; U; ZH Presto/2.9.190 Version/12.00)",
+      ),
+      (
+        0.0, "AL37010101000000000000000000", "AAAAACA1AAA", "1111111111111111111111111",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.0) AppleWebKit/531.0.0 (KHTML, like Gecko) Chrome/13.0.800.0 Safari/531.0.0",
+      ),
+      (
+        0.999999, "VG81ZZZZ9999999999999999", "ZZZUZWZ1", "3ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+        "Opera/14.99 (X11; Linux x86_64; U; ZH Presto/2.9.190 Version/12.00)",
+      ),
+      (
+        0.45, "IT33L4444444444444444444444", "LLLIIRL1", "1ssssssssssssssssssssssssssss",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/534.1.1 (KHTML, like Gecko) Chrome/25.0.845.0 Safari/534.1.1",
+      ),
+      (
+        0.46, "JO17LLLL4444444444444444444444", "LLLIITL1", "1ssssssssssssssssssssssssssss",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 5.1; Trident/5.0)",
+      ),
+      (
+        0.72, "NO2677777777777", "SSSOPLS1", "3HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.1; .NET CLR 3.7.74800.7)",
+      ),
+      (
+        0.73, "PK20SSSS7777777777777777", "SSSOPNS1", "3JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ",
+        "Mozilla/5.0 (Windows NT 6.2; Win64; x64; rv:13.7) Gecko/20100101 Firefox/13.7.7",
+      ),
+      (
+        0.91, "SE9199999999999999999999", "XXXUTVX1", "3UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10.10.9; rv:15.9) Gecko/20100101 Firefox/15.9.9",
+      ),
+      (
+        0.92, "CH5099999XXXXXXXXXXXX", "XXXUUAX1", "3VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_10_9 rv:6.0; TY) AppleWebKit/538.2.2 (KHTML, like Gecko) Version/7.1.10 Safari/538.2.2",
+      ),
+      (
+        0.98, "GB10ZZZZ99999999999999", "ZZZUYTZ1", "3YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+        "Mozilla/5.0 (Macintosh; U; PPC Mac OS X 10_10_9 rv:6.0; YI) AppleWebKit/538.2.2 (KHTML, like Gecko) Version/7.1.10 Safari/538.2.2",
+      ),
+      (
+        0.99, "VG81ZZZZ9999999999999999", "ZZZUZMZ1", "3ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+        "Opera/14.99 (X11; Linux x86_64; U; ZH Presto/2.9.190 Version/12.00)",
+      ),
+    ] {
+    let source = @property.DynamicVariables::with_generators(
+      fn() { 0L },
+      fn() { unit },
+      fn() { "unused" },
+    )
+    assert_eq(source.lookup("$randomBankAccountIban"), Some(iban), msg="IBAN")
+    assert_eq(source.lookup("$randomBankAccountBic"), Some(bic), msg="BIC")
+    assert_eq(source.lookup("$randomBitcoin"), Some(bitcoin), msg="Bitcoin")
+    assert_eq(source.lookup("$randomUserAgent"), Some(ua), msg="UserAgent")
+  }
+}
+
+///|
+test "V2 finance and UA composition match upstream variable random draws" {
+  for
+    (seed, iban, bic, bitcoin, ua) in [
+      (
+        1L, "AL77009130015P8SH89EX9336565", "MUBACWU1", "1BzJjrpUZzaGks58br3vtzF64",
+        "Mozilla/5.0 (Windows NT 5.3; Win64; x64; rv:7.1) Gecko/20100101 Firefox/7.1.9",
+      ),
+      (
+        2L, "AL2108300541117LPU8I88Q7312F", "ZODEIQO1", "1eatCSPPZ9kpEU9fmT51Wamb8E",
+        "Mozilla/5.0 (Windows NT 6.0; rv:8.9) Gecko/20100101 Firefox/8.9.9",
+      ),
+      (
+        3L, "AL12007512264598H9858GO362HN", "IFOOGFG1", "3JdWjeJYJu61neowj7vpJ2hcuazuSY",
+        "Mozilla/5.0 (Windows; U; Windows NT 6.1) AppleWebKit/537.0.2 (KHTML, like Gecko) Chrome/33.0.839.0 Safari/537.0.2",
+      ),
+      (
+        4L, "AL34480030335XE56R6725734392", "XDIOJMI1", "1KDCYiENkPivGL91SjGngkyLEQXstuGsmB",
+        "Mozilla/5.0 (Windows; U; Windows NT 6.0) AppleWebKit/533.1.0 (KHTML, like Gecko) Chrome/28.0.838.0 Safari/533.1.0",
+      ),
+      (
+        5L, "AL96085349093QM45V5659L9094J", "DXKUBFX1", "3c4xXTPuFhoDSdbwkTntkaXXPMXym7n",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_7_3)  AppleWebKit/537.0.2 (KHTML, like Gecko) Chrome/39.0.835.0 Safari/537.0.2",
+      ),
+      (
+        6L, "AL5068044348097597D74C72550Q", "DIRIBGS1", "1TCtsXsZc1JsL3Dd2Nt3ypZk9ZKWF",
+        "Mozilla/5.0 (Windows; U; Windows NT 6.2) AppleWebKit/531.2.1 (KHTML, like Gecko) Chrome/34.0.855.0 Safari/531.2.1",
+      ),
+      (
+        7L, "AL5520037269659795700965V609", "KNIIJEP1", "14bc5TnW39TkcwUd6gwg4HDtQJk",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.2) AppleWebKit/538.2.0 (KHTML, like Gecko) Chrome/21.0.811.0 Safari/538.2.0",
+      ),
+      (
+        8L, "AL6280050197670V3123G4415787", "YEOISEG1", "1WCVvvigWBjAFDB2owi2JCoKwE7wjEV",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10.6.0; rv:15.3) Gecko/20100101 Firefox/15.3.9",
+      ),
+      (
+        9L, "AL604007568026Y6886767618886", "YQSAALT1", "3dDPXHbVcth16FazYkxcd4QAuvHuCV2",
+        "Mozilla/5.0 (Windows NT 5.0; WOW64; rv:5.5) Gecko/20100101 Firefox/5.5.2",
+      ),
+      (
+        10L, "AL65061688097G99060J09X9C997", "GUVUCFU1", "1o76VLDZmyLhKqn3FMJWEjUUDzU8",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 5.3; Trident/5.1; .NET CLR 4.9.74548.9)",
+      ),
+      (
+        11L, "AL1966004191969Q6EOLG5669072", "NUCIMHY1", "3n8sPwZVmNFF1QqVRpx9nq2Jah6PxUfzQp",
+        "Mozilla/5.0 (Windows NT 6.3; WOW64; rv:12.8) Gecko/20100101 Firefox/12.8.7",
+      ),
+      (
+        13L, "AL43006416125695O4418362B2QZ", "BYMUBYC1", "1wB5GmPUv85mVZFgKuy5wLdSP4t9",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 5.0; Trident/6.1; .NET CLR 4.3.44758.7)",
+      ),
+      (
+        17L, "AL75203765876X4213P9B7425331", "GUGIBFM1853", "1sSNMSGKibYvCzWQsA8aCfPiQVNzr",
+        "Mozilla/5.0 (X11; Linux i686 AppleWebKit/535.1.1 (KHTML, like Gecko) Chrome/19.0.861.0 Safari/535.1.1",
+      ),
+      (
+        19L, "AL674379006026U601127W502533", "JQGUMML1", "13YkQgRX7gnErrjoHzT1NLgPpC9dPaxP",
+        "Mozilla/5.0 (Windows NT 5.0; rv:6.8) Gecko/20100101 Firefox/6.8.8",
+      ),
+      (
+        23L, "AL988280100461S8R77850C860U3", "QKDUUSE1", "11e6tUPgL4GuKX1aRAKjv9w9Xo",
+        "Mozilla/5.0 (Windows NT 5.0; rv:13.6) Gecko/20100101 Firefox/13.6.0",
+      ),
+      (
+        29L, "AL5840965005880398850Y9U7554", "OMQIDOW1LOC", "3mMJKfHddJ4P5CyMxHW9ixNNJif3vN3n",
+        "Mozilla/5.0 (Windows; U; Windows NT 6.3) AppleWebKit/532.0.2 (KHTML, like Gecko) Chrome/26.0.878.0 Safari/532.0.2",
+      ),
+      (
+        31L, "AL50609100403ENF89C10OG3JX52", "FYYAMOQ1", "3VJBLbLT5Do8nZpGaCuXUT4P5V",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.3) AppleWebKit/536.1.2 (KHTML, like Gecko) Chrome/13.0.821.0 Safari/536.1.2",
+      ),
+      (
+        37L, "AL18090007535XLW92305Q46495E", "FPQAEEW1178", "1CefCHm4RoSPLsmoDiqWstNq47tEc",
+        "Mozilla/5.0 (Windows; U; Windows NT 6.1) AppleWebKit/538.2.2 (KHTML, like Gecko) Chrome/28.0.894.0 Safari/538.2.2",
+      ),
+      (
+        41L, "AL9266176812YU1897136222Z519", "EZLIEHT1", "3ZTgFEHDJF8ha7wEaJDQJ9YPMiCE",
+        "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 5.0; Trident/3.0; .NET CLR 2.7.22646.1)",
+      ),
+      (
+        43L, "AL22860290080753038Q81940532", "GPOOSIN1UUN", "35EP33pAhxvZBF6UZ1SNLd7dBTrKVpguY",
+        "Mozilla/5.0 (Windows; U; Windows NT 6.0) AppleWebKit/535.2.1 (KHTML, like Gecko) Chrome/16.0.886.0 Safari/535.2.1",
+      ),
+      (
+        47L, "AL45242323082192376A45386113", "NRYIYUF1TOQ", "3D8GQJqz4cLKGYdFo88jYL3ykVfB",
+        "Mozilla/5.0 (Windows NT 5.3; Win64; x64; rv:6.9) Gecko/20100101 Firefox/6.9.5",
+      ),
+      (
+        51L, "AL39632456217018942T71120516", "KUHEIRN1", "1o1mBqmC5fTyUwUHQwoLptSJrTwMpJij",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8 rv:2.0; ET) AppleWebKit/531.2.0 (KHTML, like Gecko) Version/6.1.1 Safari/531.2.0",
+      ),
+      (
+        61L, "AL110040042045142DWZ03C81011", "OOAAGQS1661", "3k6aL8rwcZBqNDRDXgKvj8G4N",
+        "Mozilla/5.0 (Windows NT 5.3; Win64; x64; rv:5.4) Gecko/20100101 Firefox/5.4.4",
+      ),
+      (
+        71L, "AL470034273743662J2984O0Q669", "WCQUHNZ1", "37uiafwsYDALmp9onDNb7RCJ8FxK4m4Pb",
+        "Mozilla/5.0 (Windows NT 5.2; Win64; x64; rv:12.7) Gecko/20100101 Firefox/12.7.1",
+      ),
+      (
+        81L, "AL257042033190808AI4V90V9358", "UOCESIR1", "3TrxnBnKhz8Vbr8M2QRUAypszspDfcwpuJ",
+        "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.0; Trident/6.0)",
+      ),
+      (
+        91L, "AL2370326009870A809510ZS945U", "NLJAMZN1172", "3uHivVyttWHTcoSxGkv5Mtn3eakeCd",
+        "Mozilla/5.0 (Windows NT 6.2; Win64; x64; rv:13.2) Gecko/20100101 Firefox/13.2.7",
+      ),
+      (
+        101L, "AL2770020500875308B655E96V55", "SBGEMKV1432", "3JjBNdhyxP2G1CBLVdt5rJ6nhGP5t",
+        "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_8_4 rv:6.0; FR) AppleWebKit/538.0.1 (KHTML, like Gecko) Version/4.1.7 Safari/538.0.1",
+      ),
+      (
+        123L, "AL7290330658V3O68251967W97O8", "NZIESZG1", "3YFN4YaVb4nQtkA1udVucqWtkUSY6xJwhy",
+        "Mozilla/5.0 (Windows; U; Windows NT 5.1) AppleWebKit/538.0.1 (KHTML, like Gecko) Chrome/33.0.879.0 Safari/538.0.1",
+      ),
+      (
+        456L, "AL63238800549714101596321935", "RMZUESS1", "18f7Ssu9KwGQKJzs1U92oAqHJ2q",
+        "Mozilla/5.0 (Windows; U; Windows NT 6.0) AppleWebKit/537.0.2 (KHTML, like Gecko) Chrome/39.0.881.0 Safari/537.0.2",
+      ),
+      (
+        789L, "AD730560613771R126Y912D4", "WWBANAM1", "3nqHf5zWjRf47Vik8cB8CGyqMMQSGC1x",
+        "Mozilla/5.0 (compatible; MSIE 8.0; Windows NT 6.2; Trident/7.1; .NET CLR 2.6.15646.2)",
+      ),
+      (
+        1001L, "AD8900584069J20P464V304O", "VZSANZD1", "3BJ3Q93wjH3rhpNiC6dbeiVGdkETAMvL",
+        "Mozilla/5.0 (compatible; MSIE 7.0; Windows NT 6.2; Trident/6.1; .NET CLR 4.3.69354.2)",
+      ),
+      (
+        10001L, "TL791050584460080960373", "JWWIOMQ1", "1Eos267jeGMirKBAZRCSfN3aoV",
+        "Mozilla/5.0 (Windows NT 5.0; rv:7.1) Gecko/20100101 Firefox/7.1.4",
+      ),
+    ] {
+    let state = [seed]
+    let source = @property.DynamicVariables::with_generators(
+      fn() { 0L },
+      fn() {
+        state[0] = state[0] * 48271L % 2147483647L
+        state[0].to_double() / 2147483647.0
+      },
+      fn() { "unused" },
+    )
+    assert_eq(source.lookup("$randomBankAccountIban"), Some(iban), msg="IBAN")
+    assert_eq(source.lookup("$randomBankAccountBic"), Some(bic), msg="BIC")
+    assert_eq(source.lookup("$randomBitcoin"), Some(bitcoin), msg="Bitcoin")
+    assert_eq(source.lookup("$randomUserAgent"), Some(ua), msg="UserAgent")
+  }
+}
