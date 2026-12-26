@@ -1,5 +1,8 @@
 // Generated from @faker-js/faker 5.5.3 English locale generators.
-// Source samples are data only; MIT license in LICENSE-faker.
+// Most unresolved domains are sample pools, not complete generators.
+// AlphaNumeric is the full Faker character set; DirectoryPath is the full list
+// from pinned Postman Collection 5.3.1 lib/superstring/dynamic-variables.js
+// (Apache-2.0, see THIRD_PARTY.md). Faker data: MIT, LICENSE-faker.
 
 ///|
 fn dynamic_faker_samples(key : String) -> Array[String]? {
@@ -19,8 +22,9 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
       ])
     "$randomAlphaNumeric" =>
       Some([
-        "e", "2", "d", "v", "n", "r", "k", "o", "3", "p", "u", "b", "s", "4", "y",
-        "x", "0", "w", "h", "5", "7", "1", "g", "8",
+        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e",
+        "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t",
+        "u", "v", "w", "x", "y", "z",
       ])
     "$randomAnimalsImage" => Some(["http://placeimg.com/640/480/animals"])
     "$randomAvatarImage" =>
@@ -266,10 +270,16 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
       ])
     "$randomDirectoryPath" =>
       Some([
-        "/usr/src", "/var", "/var/spool", "/Library", "/net", "/srv", "/dev", "/usr/obj",
-        "/rescue", "/usr/local/src", "/etc", "/var/log", "/proc", "/etc/namedb",
-        "/sys", "/mnt", "/var/mail", "/lost+found", "/usr/libdata", "/usr/bin", "/private/tmp",
-        "/opt/lib", "/etc/periodic", "/var/yp",
+        "/Applications", "/bin", "/boot", "/boot/defaults", "/dev", "/etc", "/etc/defaults",
+        "/etc/mail", "/etc/namedb", "/etc/periodic", "/etc/ppp", "/home", "/home/user",
+        "/home/user/dir", "/lib", "/Library", "/lost+found", "/media", "/mnt", "/net",
+        "/Network", "/opt", "/opt/bin", "/opt/include", "/opt/lib", "/opt/sbin",
+        "/opt/share", "/private", "/private/tmp", "/private/var", "/proc", "/rescue",
+        "/root", "/sbin", "/selinux", "/srv", "/sys", "/System", "/tmp", "/Users",
+        "/usr", "/usr/X11R6", "/usr/bin", "/usr/include", "/usr/lib", "/usr/libdata",
+        "/usr/libexec", "/usr/local/bin", "/usr/local/src", "/usr/obj", "/usr/ports",
+        "/usr/sbin", "/usr/share", "/usr/src", "/var", "/var/log", "/var/mail", "/var/spool",
+        "/var/tmp", "/var/yp",
       ])
     "$randomDomainName" =>
       Some([
@@ -360,36 +370,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Molly Larson", "Katherine Conroy", "Ms. Emma Fadel", "Mrs. Marsha Terry",
         "Rhonda Emard", "Ethel Wintheiser", "Misty Murray",
       ])
-    "$randomHexColor" =>
-      Some([
-        "#7a4540", "#3f4203", "#174614", "#270809", "#646456", "#02374a", "#4b2008",
-        "#16394b", "#4a6058", "#650f45", "#6f6638", "#176718", "#0b2e09", "#241c0a",
-        "#3a524b", "#7f1b1b", "#0d5241", "#553f5d", "#480806", "#390f65", "#007354",
-        "#0e672e", "#063670", "#290917",
-      ])
-    "$randomIP" =>
-      Some([
-        "2.173.136.233", "221.6.183.193", "81.196.184.166", "176.9.197.182", "2.222.59.103",
-        "131.207.4.44", "203.160.189.169", "172.30.18.188", "89.83.144.129", "205.196.138.216",
-        "108.19.158.210", "254.106.215.43", "38.43.143.58", "152.133.112.102", "133.11.94.239",
-        "32.201.211.83", "196.162.62.141", "100.178.89.238", "73.247.16.60", "16.57.72.247",
-        "242.79.196.6", "53.78.56.183", "170.70.224.66", "99.87.237.175",
-      ])
-    "$randomIPV6" =>
-      Some([
-        "96d5:e191:901c:5aed:31d9:4e3e:b71e:78aa", "2325:2eb1:2cda:b03b:32f2:0a8b:f5e0:7ec2",
-        "373a:c475:6e33:77e8:6c57:d66f:c078:ed64", "7591:842b:b0fb:57d7:1f81:59d7:be82:9ccc",
-        "c1aa:5a94:04de:52f2:4c6f:2733:38d8:c3a0", "8e51:be63:717a:f87f:bcff:bb9a:3224:35f9",
-        "1149:a065:b2e6:fa52:06f8:e40e:a696:e7a4", "10d5:1918:5310:8a64:e399:05fe:a6d8:bb44",
-        "f37d:61e1:a573:99ff:da5e:e1e1:2df1:3371", "d041:5243:f02f:df98:40f4:6c28:fc98:c5b2",
-        "00d2:1a87:2df6:9e57:6552:944a:0b12:0cde", "e126:52e2:ceb9:ed32:c08c:3c1a:c473:a58c",
-        "0597:f41f:70e8:88d8:17ad:c496:0162:cc3c", "2392:8445:ee11:888f:5ef1:4e29:9ceb:c1f3",
-        "6cb3:989b:d844:9ec1:4509:4255:682c:16c5", "f37d:0481:79ee:333f:d002:0aa8:d4dc:11cb",
-        "8a1b:f44a:1145:dc38:69b6:c459:190a:1797", "097c:01cf:e90b:a8c4:8958:a23c:e322:e5ed",
-        "8922:5581:5ae2:af63:ff17:540e:94a7:c80e", "a12b:b8d7:b78f:8fce:44c4:f0a0:36fa:3cd8",
-        "7daf:8add:d569:5d6f:7869:8bf9:961e:1e7d", "e1c3:36b7:582c:63cf:cb4e:3ce9:467c:ff93",
-        "89ec:45ea:ce20:a49a:0966:f487:9fce:3cf9", "673a:4e11:d374:532e:3a82:48a8:4487:f130",
-      ])
     "$randomImageDataUri" =>
       Some([
         "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20baseProfile%3D%22full%22%20width%3D%22undefined%22%20height%3D%22undefined%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22grey%22%2F%3E%3Ctext%20x%3D%22NaN%22%20y%3D%22NaN%22%20font-size%3D%2220%22%20alignment-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22white%22%3Eundefinedxundefined%3C%2Ftext%3E%3C%2Fsvg%3E",
@@ -440,24 +420,10 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Bartell", "Hintz", "Gibson", "Beer", "McClure", "Bernhard", "Legros", "Lueilwitz",
         "Bogisich", "Keeling", "Herzog",
       ])
-    "$randomLatitude" =>
-      Some([
-        "36.6095", "-83.1823", "82.4819", "-75.1087", "-74.9780", "59.6930", "8.3652",
-        "-15.2359", "-10.8885", "4.4698", "-16.7576", "-75.5740", "-48.5042", "-58.7652",
-        "-39.3824", "10.5320", "9.3749", "-41.2017", "66.2168", "5.8251", "78.3952",
-        "-70.7927", "27.4389", "-38.8035",
-      ])
     "$randomLocale" =>
       Some([
         "ny", "ga", "ms", "bg", "ps", "bn", "mr", "su", "sr", "ht", "et", "my", "zu",
         "sh", "ti", "lt", "sl", "hy", "kn", "yi", "vi", "be", "gl", "mn",
-      ])
-    "$randomLongitude" =>
-      Some([
-        "143.6737", "-37.6226", "138.3489", "-97.7790", "124.4042", "111.2095", "91.8046",
-        "178.7686", "40.2405", "-94.1615", "-89.1335", "-59.0596", "-106.1614", "-37.8529",
-        "94.1699", "-121.5970", "-156.6531", "134.1553", "78.2045", "-135.8467",
-        "38.0341", "-88.9298", "-133.6508", "-155.4414",
       ])
     "$randomLoremLines" =>
       Some([
@@ -621,15 +587,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "beatae et deserunt", "ducimus et quod", "rerum culpa maiores", "a veniam ut",
         "unde quae veniam",
       ])
-    "$randomMACAddress" =>
-      Some([
-        "31:95:c1:07:dd:8c", "ff:b6:a3:f9:91:d4", "e6:61:8c:de:63:c9", "af:01:16:e0:36:34",
-        "88:57:48:99:a8:2c", "25:f7:2e:fa:2e:19", "26:9a:b7:68:c1:ff", "07:99:b0:bb:6d:e1",
-        "71:76:9f:47:74:ed", "9c:1b:2a:2b:58:09", "1f:5b:97:06:7c:5d", "be:66:bf:f6:c1:e4",
-        "b6:dc:62:db:7b:ff", "83:7c:30:d9:ce:93", "2b:03:37:82:d7:aa", "f7:bd:d6:6d:f6:d2",
-        "cd:d3:63:1c:db:39", "30:89:4b:e3:a1:63", "b3:c5:ba:61:3b:ae", "35:e7:55:b4:0c:3a",
-        "79:5f:92:fc:f0:5f", "6d:97:72:31:27:ff", "80:12:bd:ff:39:d9", "60:51:66:09:6d:e3",
-      ])
     "$randomMimeType" =>
       Some([
         "application/vnd.frogans.ltf", "application/vnd.ms-excel.sheet.macroenabled.12",
@@ -671,23 +628,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Di7olZ73lsctLMP", "3cB9yu2AOa2uwUQ", "ay0IoLRsz3DbJHh", "p4Ko9n6HgOGsZ4I",
       ])
     "$randomPeopleImage" => Some(["http://placeimg.com/640/480/people"])
-    "$randomPhoneNumber" =>
-      Some([
-        "413-856-3144", "870-511-3418", "206-540-7570", "477-525-0962", "678-932-4120",
-        "554-566-4947", "891-746-6995", "823-379-3226", "791-910-8908", "839-446-8888",
-        "832-939-0852", "397-428-4756", "622-995-7594", "543-910-3396", "987-541-9680",
-        "243-629-3225", "747-545-0408", "902-922-4717", "349-682-9976", "657-205-3409",
-        "651-564-9939", "262-676-8963", "763-619-9272", "365-391-5418",
-      ])
-    "$randomPhoneNumberExt" =>
-      Some([
-        "80-780-886-4646", "48-315-990-8412", "96-231-487-8509", "82-665-438-6376",
-        "95-960-376-3561", "84-546-606-8665", "63-538-679-3519", "22-685-515-1825",
-        "66-928-983-9699", "73-343-710-6674", "51-608-223-7389", "89-858-880-6378",
-        "22-319-325-8143", "74-454-548-4543", "96-698-269-2886", "60-382-783-6245",
-        "13-316-417-3568", "23-469-936-6439", "28-552-951-0346", "48-779-501-0647",
-        "39-463-947-3421", "21-807-717-5447", "55-896-918-5665", "1-511-797-1910",
-      ])
     "$randomPhrase" =>
       Some([
         "The AI interface is down, parse the optical driver so we can back up the SMS monitor!",

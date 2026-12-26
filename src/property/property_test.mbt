@@ -1544,3 +1544,80 @@ test "default dynamic variables floor random bounds and preserve override priori
   )
   assert_eq(unused_calls[0], 2)
 }
+
+///|
+test "V2 finite generator ranges cover every alphanumeric and directory entry" {
+  let alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
+  for i in 0..<36 {
+    let source = @property.DynamicVariables::with_generators(
+      fn() { 0L },
+      fn() { (i.to_double() + 0.5) / 36.0 },
+      fn() { "unused" },
+    )
+    assert_eq(
+      source.lookup("$randomAlphaNumeric"),
+      Some(alphabet[i:i + 1].to_owned()),
+    )
+  }
+  let first = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.0 },
+    fn() { "unused" },
+  )
+  let last = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.9999999999999999 },
+    fn() { "unused" },
+  )
+  assert_eq(first.lookup("$randomDirectoryPath"), Some("/Applications"))
+  assert_eq(last.lookup("$randomDirectoryPath"), Some("/var/yp"))
+  assert_eq(first.lookup("$randomPhoneNumber"), Some("200-200-0000"))
+  assert_eq(last.lookup("$randomPhoneNumber"), Some("999-999-9999"))
+  assert_eq(first.lookup("$randomPhoneNumberExt"), Some("1-200-200-0000"))
+  assert_eq(last.lookup("$randomPhoneNumberExt"), Some("99-999-999-9999"))
+  assert_eq(first.lookup("$randomIP"), Some("0.0.0.0"))
+  assert_eq(last.lookup("$randomIP"), Some("255.255.255.255"))
+  assert_eq(
+    first.lookup("$randomIPV6"),
+    Some("0000:0000:0000:0000:0000:0000:0000:0000"),
+  )
+  assert_eq(
+    last.lookup("$randomIPV6"),
+    Some("ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"),
+  )
+  assert_eq(first.lookup("$randomMACAddress"), Some("00:00:00:00:00:00"))
+  assert_eq(last.lookup("$randomMACAddress"), Some("ff:ff:ff:ff:ff:ff"))
+  assert_eq(first.lookup("$randomHexColor"), Some("#000000"))
+  assert_eq(last.lookup("$randomHexColor"), Some("#808080"))
+  assert_eq(first.lookup("$randomLatitude"), Some("-90.0000"))
+  assert_eq(last.lookup("$randomLatitude"), Some("90.0000"))
+  assert_eq(first.lookup("$randomLongitude"), Some("-180.0000"))
+  assert_eq(last.lookup("$randomLongitude"), Some("180.0000"))
+}
+
+///|
+test "V2 generated network addresses and phone numbers are not limited to sample pools" {
+  for
+    key in [
+      "$randomPhoneNumber", "$randomPhoneNumberExt", "$randomIP", "$randomIPV6",
+      "$randomMACAddress", "$randomHexColor", "$randomLatitude", "$randomLongitude",
+    ] {
+    let values : Array[String] = []
+    let state = [1234567L]
+    let source = @property.DynamicVariables::with_generators(
+      fn() { 0L },
+      fn() {
+        state[0] = state[0] * 48271L % 2147483647L
+        state[0].to_double() / 2147483647.0
+      },
+      fn() { "unused" },
+    )
+    for _ in 0..<64 {
+      let value = source.lookup(key).unwrap()
+      if !values.contains(value) {
+        values.push(value)
+      }
+    }
+    assert_eq(values.length(), 64, msg=key)
+  }
+}

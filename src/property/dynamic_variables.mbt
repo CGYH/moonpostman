@@ -66,9 +66,9 @@ pub fn DynamicVariables::lookup(
 }
 
 ///|
-/// Remaining 114 dynamic keys (Faker 5.5.3 English datasets). Pure-dataset
-/// generators select from fixed sample pools; UUID/boolean/semver/dates use
-/// the injected uuid/random/clock sources directly.
+/// Remaining 114 dynamic keys (Faker 5.5.3 English datasets). Some keys still
+/// use fixed sample pools; the expanded phone, network and coordinate domains
+/// are generated from injected random units instead of enumerated samples.
 fn DynamicVariables::dynamic_faker_value(
   self : DynamicVariables,
   key : String,
@@ -116,6 +116,30 @@ fn DynamicVariables::dynamic_faker_value(
         Some("https://avatars.githubusercontent.com/u/" + index.to_string())
       }
     }
+    "$randomPhoneNumber" => Some(self.dynamic_phone_number())
+    "$randomPhoneNumberExt" => {
+      let extension = self.dynamic_integer(99) + 1
+      Some(extension.to_string() + "-" + self.dynamic_phone_number())
+    }
+    "$randomIP" => {
+      let groups : Array[String] = []
+      for _ in 0..<4 {
+        groups.push(self.dynamic_integer(256).to_string())
+      }
+      Some(groups.join("."))
+    }
+    "$randomIPV6" => Some(self.dynamic_hex_groups(8, 4))
+    "$randomMACAddress" => Some(self.dynamic_hex_groups(6, 2))
+    "$randomHexColor" => {
+      // Faker's default RGB algorithm averages each random 0..256 value with
+      // a zero base colour, producing components in 0..128 inclusive.
+      let red = self.dynamic_integer(257) / 2
+      let green = self.dynamic_integer(257) / 2
+      let blue = self.dynamic_integer(257) / 2
+      Some("#" + hex_byte(red) + hex_byte(green) + hex_byte(blue))
+    }
+    "$randomLatitude" => Some(self.dynamic_coordinate(900000))
+    "$randomLongitude" => Some(self.dynamic_coordinate(1800000))
     "$randomImageDataUri" => Some(self.dynamic_image_data_uri())
     _ =>
       match dynamic_faker_samples(key) {
@@ -123,6 +147,92 @@ fn DynamicVariables::dynamic_faker_value(
         None => None
       }
   }
+}
+
+///|
+/// Sample one of count integer outcomes, clamping an injected boundary value.
+fn bounded_unit_index(unit : Double, count : Int64) -> Int64 {
+  if unit <= 0.0 {
+    0L
+  } else if unit >= 1.0 {
+    count - 1L
+  } else {
+    let value = (unit * count.to_double()).to_int64()
+    if value >= count {
+      count - 1L
+    } else {
+      value
+    }
+  }
+}
+
+///|
+fn DynamicVariables::dynamic_integer(
+  self : DynamicVariables,
+  count : Int32,
+) -> Int32 {
+  bounded_unit_index((self.random_unit)(), count.to_int64()).to_int()
+}
+
+///|
+fn zero_pad_decimal(value : Int32, width : Int32) -> String {
+  let text = value.to_string()
+  let out = StringBuilder(capacity=width)
+  for _ in text.length()..<width {
+    out.write_char('0')
+  }
+  out.write_string(text)
+  out.to_string()
+}
+
+///|
+/// Faker en's first phone format is !##-!##-####, with ! uniformly 2..9.
+/// One draw across 800 * 800 * 10000 outcomes preserves the injector's public
+/// call-count contract while covering every combination of the upstream format.
+fn DynamicVariables::dynamic_phone_number(self : DynamicVariables) -> String {
+  let index = bounded_unit_index((self.random_unit)(), 6400000000L)
+  let area = 200 + (index / 8000000L).to_int()
+  let exchange = 200 + (index / 10000L % 800L).to_int()
+  let tail = (index % 10000L).to_int()
+  area.to_string() +
+  "-" +
+  exchange.to_string() +
+  "-" +
+  zero_pad_decimal(tail, 4)
+}
+
+///|
+fn DynamicVariables::dynamic_hex_groups(
+  self : DynamicVariables,
+  groups : Int32,
+  width : Int32,
+) -> String {
+  let digits = "0123456789abcdef"
+  let out = StringBuilder(capacity=groups * (width + 1))
+  for group in 0..<groups {
+    if group > 0 {
+      out.write_char(':')
+    }
+    for _ in 0..<width {
+      let digit = self.dynamic_integer(16)
+      out.write_string(digits[digit:digit + 1].to_owned())
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn DynamicVariables::dynamic_coordinate(
+  self : DynamicVariables,
+  bound : Int32,
+) -> String {
+  let value = self.dynamic_integer(2 * bound + 1) - bound
+  let magnitude = if value < 0 { -value } else { value }
+  let sign = if value < 0 { "-" } else { "" }
+  sign +
+  (magnitude / 10000).to_string() +
+  "." +
+  zero_pad_decimal(magnitude % 10000, 4)
 }
 
 ///|

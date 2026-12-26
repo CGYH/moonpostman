@@ -92,11 +92,15 @@ by hand.
 
 `src/property/dynamic_faker_data.mbt` is generated from the pinned Faker 5.5.3
 English locale generators; the source license is copied as
-`src/property/LICENSE-faker`. Each dataset key stores a fixed pool of real
-generated samples used for domain-preserving selection through the injected
-`random_unit` (24 samples, 32 for `$randomWords`, 12 for image data URI before
-the dynamic SVG path). UUID, boolean, semver, locale, avatar and date keys use
-explicit algorithms over the injected uuid/random/clock sources. No JS runtime
+`src/property/LICENSE-faker`. Remaining sample-based keys use fixed pools of
+real generated samples, generally capped at 24; these are not exhaustive
+Faker generators. The full 36-character alphanumeric alphabet is from Faker
+5.5.3 `lib/random.js`. The full directory-path list is taken from the pinned
+Postman Collection 5.3.1 `lib/superstring/dynamic-variables.js` (Apache-2.0;
+reference license below). Phone, IPv4/IPv6, MAC, RGB and coordinate generation
+now implements the relevant Faker 5.5.3 formats and numeric ranges using
+injected random values, without JS runtime code. UUID, boolean, semver,
+locale, avatar and date keys also use injected sources. No JS runtime
 or Faker package is linked at runtime. Date text uses a UTC `GMT+0000`
 Date.toString shape because MoonBit core has no local-timezone API.
 
