@@ -307,3 +307,121 @@ test "strict collection import rejects invalid structures with paths" {
   )
   assert_eq(valid.name(), Some("Audit"))
 }
+
+///|
+test "nested custom auth imports before clearing active and inactive credentials" {
+  let definition = integrity_read(
+    "{\"token\":\"DUMMY-CUSTOM-REMOVED\",\"nested\":{\"token\":\"DUMMY-NESTED-REMOVED\",\"levels\":[1,2]}}",
+  )
+  let nested = integrity_field(definition, "nested").unwrap()
+  let extension = integrity_read("{\"nested\":[\"keep\",null]}")
+  for selected in ["basic", "custom"] {
+    let auth = @request.RequestAuth::new(
+      Json::object({
+        "type": Json::string(selected),
+        "basic": Json::array([]),
+        "custom": definition,
+        "x-meta": extension,
+      }),
+    )
+    let parameters = auth.parameters_of("custom").unwrap()
+    assert_eq(
+      parameters.inner().get("token"),
+      Some(Json::string("DUMMY-CUSTOM-REMOVED")),
+    )
+    assert_eq(parameters.inner().get("nested"), Some(nested))
+    assert_eq(integrity_field(auth.to_json(), "x-meta"), Some(extension))
+    auth.clear("custom")
+    let exported = auth.to_json()
+    assert_false(exported.stringify().contains("DUMMY-CUSTOM-REMOVED"))
+    assert_false(exported.stringify().contains("DUMMY-NESTED-REMOVED"))
+    assert_eq(integrity_field(exported, "x-meta"), Some(extension))
+    let reread = @request.RequestAuth::new(exported)
+    if selected == "custom" {
+      assert_eq(integrity_field(exported, "custom"), Some(Json::array([])))
+      assert_eq(reread.parameters().unwrap().count(), 0)
+    } else {
+      assert_eq(integrity_field(exported, "custom"), None)
+      assert_true(reread.parameters_of("custom") is None)
+      auth.select("custom")
+      assert_eq(auth.parameters().unwrap().count(), 0)
+    }
+  }
+}
+
+///|
+test "nested inactive custom credentials never return through collection document" {
+  let collection = @request.Collection::new(
+    integrity_read(
+      "{\"info\":{\"name\":\"audit\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"request\":{\"auth\":{\"type\":\"basic\",\"custom\":{\"token\":\"DUMMY-CUSTOM-REMOVED\",\"nested\":{\"token\":\"DUMMY-NESTED-REMOVED\"}},\"x-meta\":{\"nested\":[\"keep\"]}},\"url\":\"https://example.com\"}}]}",
+    ),
+  )
+  let observed : Array[Json?] = []
+  collection.for_each_item(fn(item) {
+    let auth = item.ensure_request().auth().unwrap()
+    observed.push(
+      auth
+      .parameters_of("custom")
+      .bind(fn(parameters) { parameters.inner().get("token") }),
+    )
+    auth.clear("custom")
+  })
+  assert_eq(observed, [Some(Json::string("DUMMY-CUSTOM-REMOVED"))])
+  let sdk = collection.to_json().stringify()
+  let document = @src.collection_to_canonical_json(collection)
+  for exported in [sdk, document] {
+    assert_false(exported.contains("DUMMY-CUSTOM-REMOVED"))
+    assert_false(exported.contains("DUMMY-NESTED-REMOVED"))
+    assert_true(exported.contains("x-meta"))
+    let reread = @request.Collection::new(integrity_read(exported))
+    let cleared : Array[Bool] = []
+    reread.for_each_item(fn(item) {
+      cleared.push(
+        item.ensure_request().auth().unwrap().parameters_of("custom") is None,
+      )
+    })
+    assert_eq(cleared, [true])
+  }
+}
+
+///|
+test "explicit custom authentication takes precedence over extension shape" {
+  let source = integrity_read(
+    "{\"type\":\"basic\",\"x-custom\":{\"token\":\"DUMMY-REMOVED\",\"nested\":{\"a\":1}},\"x-meta\":{\"nested\":[\"keep\"]}}",
+  )
+  let auth = @request.RequestAuth::new(source)
+  assert_eq(
+    integrity_field(auth.to_json(), "x-custom"),
+    integrity_field(source, "x-custom"),
+  )
+  auth.select("x-custom")
+  assert_eq(
+    auth.parameters().unwrap().inner().get("token"),
+    Some(Json::string("DUMMY-REMOVED")),
+  )
+  auth.clear("x-custom")
+  assert_eq(integrity_field(auth.to_json(), "x-custom"), Some(Json::array([])))
+  let untouched = @request.RequestAuth::new(source)
+  untouched.clear("x-custom")
+  assert_eq(integrity_field(untouched.to_json(), "x-custom"), None)
+  untouched.select("x-custom")
+  assert_eq(untouched.parameters().unwrap().count(), 0)
+  assert_eq(
+    integrity_field(untouched.to_json(), "x-meta"),
+    integrity_field(source, "x-meta"),
+  )
+  let selected = @request.RequestAuth::new(
+    integrity_read(
+      "{\"type\":\"x-custom\",\"x-custom\":{\"token\":\"DUMMY-REMOVED\",\"nested\":{\"a\":1}}}",
+    ),
+  )
+  assert_eq(
+    selected.parameters().unwrap().inner().get("token"),
+    Some(Json::string("DUMMY-REMOVED")),
+  )
+  selected.clear("x-custom")
+  assert_eq(
+    integrity_field(selected.to_json(), "x-custom"),
+    Some(Json::array([])),
+  )
+}

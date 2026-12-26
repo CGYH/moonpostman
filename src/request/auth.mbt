@@ -74,14 +74,26 @@ pub fn RequestAuth::new(
   match definition {
     Json::Object(members) => {
       match members.get("type") {
-        Some(Json::String(name)) => auth.select(name)
+        Some(Json::String(name)) if RequestAuth::is_valid_type(name) =>
+          auth.selected_type = Some(name)
         _ => ()
       }
       members.each(fn(name, value) {
-        if name != "type" && looks_like_auth_slot(name, value) {
-          auth.update(value, type_=name)
+        if name != "type" &&
+          (
+            auth.selected_type == Some(name) ||
+            looks_like_auth_slot(name, value)
+          ) &&
+          is_auth_definition(value) {
+          sync_auth_parameters(auth.ensure_type(name, hydrate=false), value)
         }
       })
+      match auth.selected_type {
+        Some(name) => {
+          let _ = auth.ensure_type(name, hydrate=false)
+        }
+        None => ()
+      }
     }
     _ => ()
   }
@@ -89,9 +101,10 @@ pub fn RequestAuth::new(
 }
 
 ///|
-/// A non-standard object can be either a custom auth slot or a document
-/// extension. Scalar-valued objects and arrays of key/value parameter objects
-/// are auth slots; nested extension objects stay on the Property base.
+/// Non-standard auth slots support object-valued parameters, just like the
+/// upstream SDK. Explicit document extension/metadata names can also hold
+/// structured JSON; they stay on the Property base unless selected or otherwise
+/// explicitly addressed as an auth slot.
 fn looks_like_auth_slot(name : String, value : Json) -> Bool {
   if StandardAuthType::parse(name) is Some(_) {
     return true
@@ -117,10 +130,22 @@ fn looks_like_auth_slot(name : String, value : Json) -> Bool {
           _ => ()
         }
       })
-      simple
+      simple || !is_auth_metadata_name(name)
     }
     _ => false
   }
+}
+
+///|
+fn is_auth_metadata_name(name : String) -> Bool {
+  name.has_prefix("x-") ||
+  name.has_prefix("_") ||
+  name == "description" ||
+  name == "info" ||
+  name == "id" ||
+  name == "name" ||
+  name == "disabled" ||
+  name == "variable"
 }
 
 ///|
@@ -194,13 +219,22 @@ fn is_auth_definition(definition : Json) -> Bool {
 fn RequestAuth::ensure_type(
   self : RequestAuth,
   name : String,
+  hydrate~ : Bool = true,
 ) -> @variable.VariableList {
+  let seen = self.slot_names.contains(name)
   self.slot_names.set(name, true)
   match self.definitions.get(name) {
     Some(parameters) => parameters
     None => {
       let parameters = @variable.VariableList::new(parent=self)
       self.definitions.set(name, parameters)
+      if hydrate && !seen {
+        match self.property.field(name) {
+          Some(value) if is_auth_definition(value) =>
+            sync_auth_parameters(parameters, value)
+          _ => ()
+        }
+      }
       parameters
     }
   }
@@ -322,7 +356,15 @@ pub fn RequestAuth::clear(self : RequestAuth, name : String) -> Unit {
         self.definitions.remove(name)
       }
     }
-    None => ()
+    None =>
+      // A caller explicitly clearing an unclassified structured field is
+      // addressing it as an auth slot. Suppress the retained source value and
+      // prevent it from being restored on a later select/update.
+      match self.property.field(name) {
+        Some(value) if is_auth_definition(value) &&
+          !self.slot_names.contains(name) => self.slot_names.set(name, true)
+        _ => ()
+      }
   }
 }
 
