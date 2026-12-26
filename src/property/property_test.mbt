@@ -3086,3 +3086,72 @@ test "T1 dynamic variable declaration witnesses" {
     )
   }
 }
+
+///|
+test "V2 SDK draw-order matches independent pinned generator witnesses" {
+  let fixtures : Array[(String, String, Int32)] = [
+    (
+      "$randomAvatarImage", "https://cloudflare-ipfs.com/ipfs/Qmd3W5DuhgHirLHGVixi6V76LhCkZUz6pnFt5AJBiyvHye/avatar/599.jpg",
+      3,
+    ),
+    ("$randomBankAccount", "47076372", 8),
+    ("$randomCity", "Melissaton", 3),
+    ("$randomCreditCardMask", "4707", 4),
+    ("$randomCurrencySymbol", "$", 1),
+    ("$randomPassword", "NddCd94jDCblfKa", 19),
+    ("$randomPhoneNumber", "570-763-7292", 10),
+    ("$randomPhoneNumberExt", "48-707-737-2927", 11),
+    ("$randomStreetAddress", "7076 Deshawn Islands", 8),
+    ("$randomImageUrl", "http://placeimg.com/640/480", 0),
+  ]
+  for (key, expected, count) in fixtures {
+    let state = [2959855657U]
+    let draws = [0]
+    let dynamic = @property.DynamicVariables::with_generators(
+      fn() { 1735689601499L },
+      fn() {
+        draws[0] += 1
+        state[0] = state[0] * 1664525U + 1013904223U
+        state[0].to_double() / 4294967296.0
+      },
+      fn() { "00000000-0000-4000-8000-000000000001" },
+      sdk_draws=true,
+    )
+    assert_eq(dynamic.lookup(key), Some(expected), msg=key)
+    assert_eq(draws[0], count, msg=key)
+  }
+}
+
+///|
+test "V2 SDK rejection sampling is bounded on degenerate injected units" {
+  let calls = [0]
+  let zeros = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() {
+      calls[0] += 1
+      0.0
+    },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+    sdk_draws=true,
+  )
+  // First currency entry has no symbol; a constant 0 would never terminate upstream.
+  assert_eq(zeros.lookup("$randomCurrencySymbol"), Some("؋"))
+  assert_eq(calls[0], 257)
+  let password = zeros.lookup("$randomPassword").unwrap()
+  assert_eq(password, "000000000000000")
+  assert_eq(calls[0], 257 + 1024 + 15)
+  // The SDK randomUUID uses the random unit, while guid remains injected.
+  assert_eq(
+    zeros.lookup("$randomUUID"),
+    Some("00000000-0000-4000-8000-000000000000"),
+  )
+  assert_eq(zeros.lookup("$guid"), Some("00000000-0000-4000-8000-000000000001"))
+  let before = calls[0]
+  assert_true(
+    zeros
+    .lookup("$randomImageDataUri")
+    .unwrap()
+    .has_prefix("data:image/svg+xml"),
+  )
+  assert_eq(calls[0], before)
+}

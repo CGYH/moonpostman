@@ -1,10 +1,11 @@
 ///|
-/// Default dynamic variable generators. The host constructor uses the process
-/// clock and host entropy; tests can inject countable clock/random functions.
+/// Default host generators follow pinned SDK draw order. Injected generators
+/// retain the legacy draw contract unless sdk_draws=true is explicitly supplied.
 pub struct DynamicVariables {
   clock_millis : () -> Int64
   random_unit : () -> Double
   uuid_generator : () -> String
+  sdk_draws : Bool
 }
 
 ///|
@@ -12,12 +13,13 @@ pub fn DynamicVariables::with_generators(
   clock_millis : () -> Int64,
   random_unit : () -> Double,
   uuid_generator : () -> String,
+  sdk_draws~ : Bool = false,
 ) -> DynamicVariables {
-  { clock_millis, random_unit, uuid_generator, }
+  { clock_millis, random_unit, uuid_generator, sdk_draws, }
 }
 
 ///|
-pub fn DynamicVariables::host() -> DynamicVariables {
+pub fn DynamicVariables::host(sdk_draws~ : Bool = true) -> DynamicVariables {
   // Some backends (notably wasm-gc) have no entropy callback. Seed a separate
   // non-cryptographic stream per instance; advance it even within one clock tick.
   let fallback = [(@env.now() << 32) ^ next_uid().to_uint64()]
@@ -25,6 +27,7 @@ pub fn DynamicVariables::host() -> DynamicVariables {
     clock_millis: fn() { @env.now().reinterpret_as_int64() },
     random_unit: fn() { host_random_unit(fallback) },
     uuid_generator: fn() { random_uuid() },
+    sdk_draws,
   }
 }
 
@@ -85,7 +88,14 @@ fn DynamicVariables::dynamic_faker_value(
   key : String,
 ) -> String? {
   match key {
-    "$randomUUID" => Some((self.uuid_generator)())
+    "$randomUUID" =>
+      Some(
+        if self.sdk_draws {
+          self.dynamic_sdk_uuid()
+        } else {
+          (self.uuid_generator)()
+        },
+      )
     "$randomBoolean" =>
       Some(if (self.random_unit)() >= 0.5 { "true" } else { "false" })
     "$randomSemver" => {
@@ -114,6 +124,19 @@ fn DynamicVariables::dynamic_faker_value(
     "$randomLocale" => {
       let locales = dynamic_faker_locales()
       Some(pick_faker_sample(locales, (self.random_unit)()))
+    }
+    "$randomAvatarImage" if self.sdk_draws => {
+      let cloud = self.dynamic_integer(1250)
+      let github = self.dynamic_integer(100000001)
+      Some(
+        if self.dynamic_integer(2) == 0 {
+          "https://cloudflare-ipfs.com/ipfs/Qmd3W5DuhgHirLHGVixi6V76LhCkZUz6pnFt5AJBiyvHye/avatar/" +
+          cloud.to_string() +
+          ".jpg"
+        } else {
+          "https://avatars.githubusercontent.com/u/" + github.to_string()
+        },
+      )
     }
     "$randomAvatarImage" => {
       let variant = (self.random_unit)()
@@ -171,7 +194,14 @@ fn DynamicVariables::dynamic_faker_value(
         " " +
         self.dynamic_pick(faker_locale_job_type()),
       )
-    "$randomCity" => Some(self.dynamic_city())
+    "$randomCity" =>
+      Some(
+        if self.sdk_draws {
+          self.dynamic_sdk_city()
+        } else {
+          self.dynamic_city()
+        },
+      )
     "$randomStreetName" => Some(self.dynamic_street_name())
     "$randomCountry" => Some(self.dynamic_pick(faker_locale_country()))
     "$randomCountryCode" => Some(self.dynamic_pick(faker_locale_country_code()))
@@ -237,7 +267,13 @@ fn DynamicVariables::dynamic_faker_value(
     "$randomCurrencyName" =>
       Some(self.dynamic_pick(faker_locale_currency_name()))
     "$randomCurrencySymbol" =>
-      Some(self.dynamic_pick(faker_locale_currency_symbol()))
+      Some(
+        if self.sdk_draws {
+          self.dynamic_sdk_currency_symbol()
+        } else {
+          self.dynamic_pick(faker_locale_currency_symbol())
+        },
+      )
     "$randomBankAccountName" =>
       Some(self.dynamic_pick(faker_locale_bank_account_name()))
     "$randomProductName" =>
@@ -282,9 +318,21 @@ fn DynamicVariables::dynamic_faker_value(
       }
     }
     "$randomBankAccount" =>
-      Some(zero_pad_decimal(self.dynamic_integer(100000000), 8))
+      Some(
+        if self.sdk_draws {
+          self.dynamic_digit_template("########")
+        } else {
+          zero_pad_decimal(self.dynamic_integer(100000000), 8)
+        },
+      )
     "$randomCreditCardMask" =>
-      Some(zero_pad_decimal(self.dynamic_integer(10000), 4))
+      Some(
+        if self.sdk_draws {
+          self.dynamic_digit_template("####")
+        } else {
+          zero_pad_decimal(self.dynamic_integer(10000), 4)
+        },
+      )
     "$randomPrice" => {
       let cents = self.dynamic_integer(100001)
       Some((cents / 100).to_string() + "." + zero_pad_decimal(cents % 100, 2))
@@ -329,13 +377,15 @@ fn DynamicVariables::dynamic_faker_value(
         4 => 10000
         _ => 1000
       }
-      Some(
-        zero_pad_decimal(self.dynamic_integer(max), width) +
-        " " +
-        self.dynamic_street_name(),
-      )
+      let house = if self.sdk_draws {
+        self.dynamic_digit_template("#".repeat(width))
+      } else {
+        zero_pad_decimal(self.dynamic_integer(max), width)
+      }
+      Some(house + " " + self.dynamic_street_name())
     }
     "$randomPhrase" => Some(self.dynamic_hacker_phrase())
+    "$randomPassword" if self.sdk_draws => Some(self.dynamic_sdk_password())
     "$randomPassword" => {
       // Conditional uniform selection from the default JS \w pattern avoids
       // unbounded rejection when an injected random source is constant.
@@ -354,7 +404,14 @@ fn DynamicVariables::dynamic_faker_value(
     "$randomImageDataUri" => Some(self.dynamic_image_data_uri())
     _ =>
       match dynamic_faker_finite_values(key) {
-        Some(samples) => Some(pick_faker_sample(samples, (self.random_unit)()))
+        Some(samples) =>
+          Some(
+            if self.sdk_draws && samples.length() == 1 {
+              samples[0]
+            } else {
+              pick_faker_sample(samples, (self.random_unit)())
+            },
+          )
         None => None
       }
   }
@@ -401,6 +458,9 @@ fn zero_pad_decimal(value : Int32, width : Int32) -> String {
 /// One draw across 800 * 800 * 10000 outcomes preserves the injector's public
 /// call-count contract while covering every combination of the upstream format.
 fn DynamicVariables::dynamic_phone_number(self : DynamicVariables) -> String {
+  if self.sdk_draws {
+    return self.dynamic_digit_template("!##-!##-####")
+  }
   let index = bounded_unit_index((self.random_unit)(), 6400000000L)
   let area = 200 + (index / 8000000L).to_int()
   let exchange = 200 + (index / 10000L % 800L).to_int()
@@ -410,6 +470,103 @@ fn DynamicVariables::dynamic_phone_number(self : DynamicVariables) -> String {
   exchange.to_string() +
   "-" +
   zero_pad_decimal(tail, 4)
+}
+
+///|
+fn DynamicVariables::dynamic_digit_template(
+  self : DynamicVariables,
+  template : String,
+) -> String {
+  let out = StringBuilder(capacity=template.length())
+  for ch in template {
+    match ch {
+      '#' => out.write_string(self.dynamic_integer(10).to_string())
+      '!' => out.write_string((self.dynamic_integer(8) + 2).to_string())
+      _ => out.write_char(ch)
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn DynamicVariables::dynamic_sdk_uuid(self : DynamicVariables) -> String {
+  let out = StringBuilder(capacity=36)
+  let digits = "0123456789abcdef"
+  for ch in "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx" {
+    if ch == 'x' || ch == 'y' {
+      let raw = self.dynamic_integer(16)
+      let index = if ch == 'y' { (raw & 3) | 8 } else { raw }
+      out.write_string(digits[index:index + 1].to_owned())
+    } else {
+      out.write_char(ch)
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn DynamicVariables::dynamic_sdk_city(self : DynamicVariables) -> String {
+  match self.dynamic_integer(5) {
+    0 =>
+      self.dynamic_pick(faker_locale_city_prefix()) +
+      " " +
+      self.dynamic_pick(faker_locale_first_name()) +
+      self.dynamic_pick(faker_locale_city_suffix())
+    1 =>
+      self.dynamic_pick(faker_locale_city_prefix()) +
+      " " +
+      self.dynamic_pick(faker_locale_first_name())
+    2 =>
+      self.dynamic_pick(faker_locale_first_name()) +
+      self.dynamic_pick(faker_locale_city_suffix())
+    3 =>
+      self.dynamic_pick(faker_locale_last_name()) +
+      self.dynamic_pick(faker_locale_city_suffix())
+    _ => self.dynamic_pick(faker_locale_city_name())
+  }
+}
+
+///|
+fn DynamicVariables::dynamic_sdk_currency_symbol(
+  self : DynamicVariables,
+) -> String {
+  let all = faker_locale_currency_symbol_all()
+  // The upstream loops forever on an injected stream stuck on a missing
+  // currency symbol. Bound retries, then use the same conditional domain.
+  for _ in 0..<256 {
+    let value = self.dynamic_pick(all)
+    if value.length() > 0 {
+      return value
+    }
+  }
+  self.dynamic_pick(faker_locale_currency_symbol())
+}
+
+///|
+fn DynamicVariables::dynamic_sdk_password(self : DynamicVariables) -> String {
+  let out = StringBuilder(capacity=15)
+  let mut count = 0
+  // Match upstream rejection sampling for ordinary streams. Its unbounded
+  // recursion is unsuitable for a constant injected source.
+  for _ in 0..<1024 {
+    let ch = Int32::unsafe_to_char(self.dynamic_integer(95) + 33)
+    if (ch >= '0' && ch <= '9') ||
+      (ch >= 'a' && ch <= 'z') ||
+      (ch >= 'A' && ch <= 'Z') ||
+      ch == '_' {
+      out.write_char(ch)
+      count += 1
+      if count == 15 {
+        return out.to_string()
+      }
+    }
+  }
+  let alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
+  for _ in count..<15 {
+    let index = self.dynamic_integer(63)
+    out.write_string(alphabet[index:index + 1].to_owned())
+  }
+  out.to_string()
 }
 
 ///|
@@ -719,8 +876,10 @@ fn DynamicVariables::dynamic_image_data_uri(self : DynamicVariables) -> String {
   // the historical SVG contains undefined/NaN and the default grey fill.
   // Preserve MoonPostman's established five-draw injectable source contract
   // (the reserved draws do not influence the returned no-argument URI).
-  for _ in 0..<5 {
-    ignore((self.random_unit)())
+  if !self.sdk_draws {
+    for _ in 0..<5 {
+      ignore((self.random_unit)())
+    }
   }
   "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20baseProfile%3D%22full%22%20width%3D%22undefined%22%20height%3D%22undefined%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22grey%22%2F%3E%3Ctext%20x%3D%22NaN%22%20y%3D%22NaN%22%20font-size%3D%2220%22%20alignment-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22white%22%3Eundefinedxundefined%3C%2Ftext%3E%3C%2Fsvg%3E"
 }

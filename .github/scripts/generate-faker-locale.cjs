@@ -62,6 +62,7 @@ const derived = {
   currency_code: currency.map(([,v])=>v.code),
   currency_name: currency.map(([k])=>k),
   currency_symbol: currency.map(([,v])=>v.symbol).filter(Boolean),
+  currency_symbol_all: currency.map(([,v])=>v.symbol || ""),
   bank_account_name: defs.finance.account_type.map(x=>x+' Account')
 };
 const tables = {...Object.fromEntries(Object.entries(mappings).map(([k,p])=>[k,p.reduce((v,k)=>v[k],defs)])), ...derived};

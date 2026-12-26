@@ -25,7 +25,9 @@ redistributed, except the vendored encoding core identified in
 - Byte-array, base64, percent-codec, content metadata and response helpers.
 - All 118 dynamic variable keys: the four basic host/time keys plus 114
   Faker 5.5.3 English-locale data/format keys with injectable clock, random
-  unit and UUID generators.
+  unit and UUID generators. Host generation follows pinned SDK draw order;
+  injected sources can opt into the same behavior with `sdk_draws=true`.
+  See [V2 differential audit](docs/t4-v2-generators.md).
 
 The supported backends are `wasm`, `wasm-gc`, `js` and `native`. The library
 uses the MoonBit core library plus the vendored encoding/Faker data described
