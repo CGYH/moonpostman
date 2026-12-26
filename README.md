@@ -133,6 +133,12 @@ omits them, but those generated IDs differ between separate construction runs.
   document extensions. `collection_to_canonical_json` uses the same
   document-preserving projection. `Request::to_sdk_json` is the upstream-style
   normalized view for callers that need it.
+- `Collection::to_sdk_json`, `ItemGroup::to_sdk_json`, `Item::to_sdk_json` and
+  `Version::to_sdk_json` provide upstream-style SDK projections independent
+  of the legacy/document extension views. Collection metadata follows the
+  upstream root/info layout. Version supports all semver safe integers; use
+  `major_int64`, `minor_int64`, or `patch_int64` when a component exceeds
+  Int32 (the legacy getter returns None rather than wrapping).
 - `Response::to_sdk_json` is the strict fixed-SDK projection: it omits unknown
   model extensions, nests underscore metadata under `_`, and never emits
   `_details`. `Response::to_json` keeps the pre-existing extension-retaining

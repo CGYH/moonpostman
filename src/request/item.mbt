@@ -1,6 +1,8 @@
 ///|
 pub struct Item {
   property : @property.Property
+  priv sdk_meta : Map[String, Json]
+  priv sdk_source : Map[String, Json]
   mut request_value : Request?
   mut responses_value : @property.PropertyList[Response]
   mut events_value : EventList
@@ -11,6 +13,8 @@ pub struct Item {
 pub fn Item::new(definition : Json, id_source? : @property.IdSource) -> Item {
   let item = {
     property: @property.Property::new(Some(definition)),
+    sdk_meta: sdk_group_meta(definition),
+    sdk_source: sdk_group_source(definition),
     request_value: None,
     responses_value: @property.PropertyList::new(
       options=@property.ListOptions::new(index_key="id"),

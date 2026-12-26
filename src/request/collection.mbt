@@ -6,6 +6,20 @@ pub struct Collection {
   mut info_name_raw : String?
   info_extra : Map[String, Json]
   root_meta : Map[String, Json]
+  priv info_version_null : Bool
+  priv info_description_null : Bool
+}
+
+///|
+fn collection_info_null(definition : Json, key : String) -> Bool {
+  match definition {
+    Json::Object(fields) =>
+      match fields.get("info") {
+        Some(Json::Object(info)) => info.get(key) == Some(Json::null())
+        _ => false
+      }
+    _ => false
+  }
 }
 
 ///|
@@ -20,6 +34,8 @@ pub fn Collection::new(
     info_name_raw: None,
     info_extra: Map([]),
     root_meta: Map([]),
+    info_version_null: collection_info_null(definition, "version"),
+    info_description_null: collection_info_null(definition, "description"),
   }
   collection.group.property.adopt_meta_id()
   collection.info_name_raw = match definition {
@@ -317,6 +333,18 @@ pub fn Collection::to_document_json(self : Collection) -> Json {
         _ => ()
       }
     _ => ()
+  }
+  // Retain explicit document nulls while allowing a subsequent model edit
+  // to replace them. The SDK view continues to use its normalized fields.
+  if result is Json::Object(fields) &&
+    fields.get("info") is Some(Json::Object(info)) {
+    if self.info_version_null && self.version_value is None {
+      info.set("version", Json::null())
+    }
+    if self.info_description_null &&
+      self.group.property.description_json() == Some(Json::object({})) {
+      info.set("description", Json::null())
+    }
   }
   // Root-level `_` fields are document extensions; the SDK-style `to_json`
   // view omits them, while the document-preserving view must keep them.

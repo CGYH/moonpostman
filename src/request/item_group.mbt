@@ -7,6 +7,8 @@ pub(all) enum GroupEntry {
 ///|
 pub struct ItemGroup {
   property : @property.Property
+  priv sdk_meta : Map[String, Json]
+  priv sdk_source : Map[String, Json]
   mut entries_value : @property.PropertyList[GroupEntry]
   mut auth_value : RequestAuth?
   mut events_value : EventList
@@ -20,6 +22,8 @@ pub fn ItemGroup::new(
 ) -> ItemGroup {
   let group = {
     property: @property.Property::new(Some(definition)),
+    sdk_meta: sdk_group_meta(definition),
+    sdk_source: sdk_group_source(definition),
     entries_value: @property.PropertyList::new(
       options=@property.ListOptions::new(index_key="id"),
     ),
