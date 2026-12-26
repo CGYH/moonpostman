@@ -241,6 +241,12 @@ pub fn Cookie::unparse(cookies : Array[Cookie]) -> String {
 }
 
 ///|
+/// Static SDK spelling for the Set-Cookie header serializer.
+pub fn Cookie::stringify(cookie : Cookie) -> String {
+  cookie.to_string()
+}
+
+///|
 pub fn Cookie::to_string(self : Cookie) -> String {
   let builder = StringBuilder(capacity=64)
   builder.write_string(Cookie::unparse_single(self))

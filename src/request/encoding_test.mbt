@@ -47,3 +47,9 @@ test "percent encoding avoids double encoding and normalizes malformed input" {
   assert_eq(@request.percent_encode_component("a b&c=d#e"), "a%20b%26c%3Dd%23e")
   assert_eq(@request.percent_encode_component("郵差"), "%E9%83%B5%E5%B7%AE")
 }
+
+///|
+test "T1 util nodeIt string and empty ArrayBuffer equivalents" {
+  assert_eq(@request.base64_encode_string("random"), "cmFuZG9t")
+  assert_eq(@request.base64_encode_array_buffer([]), "")
+}

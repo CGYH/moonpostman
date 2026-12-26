@@ -3022,3 +3022,67 @@ test "V6 shared resolution does not remove a caller-owned variable array" {
     Some(Json::array([])),
   )
 }
+
+///|
+test "T1 dynamic variable declaration witnesses" {
+  let low = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.0 },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  let high = @property.DynamicVariables::with_generators(
+    fn() { 1499L },
+    fn() { 0.999999 },
+    fn() { "00000000-0000-4000-8000-000000000002" },
+  )
+  let keys = @property.DynamicVariables::keys()
+  assert_eq(keys.length(), 118)
+  for key in keys {
+    assert_true(key.has_prefix("$"))
+    assert_true(low.lookup(key) is Some(_), msg=key)
+    assert_true(high.lookup(key) is Some(_), msg=key)
+  }
+  assert_eq(low.lookup("$randomInt"), Some("0"))
+  assert_eq(high.lookup("$randomInt"), Some("1000"))
+  assert_eq(high.lookup("$timestamp"), Some("1"))
+  assert_eq(high.lookup("$isoTimestamp"), Some("1970-01-01T00:00:01.499Z"))
+  // The production UUID generator—not only an injected constant.
+  let guid = @property.DynamicVariables::host().lookup("$guid").unwrap()
+  assert_eq(guid.length(), 36)
+  for i, ch in guid {
+    if i == 8 || i == 13 || i == 18 || i == 23 {
+      assert_eq(ch, '-')
+    } else {
+      assert_true((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f'))
+    }
+  }
+  assert_eq(guid[14:15], "4")
+  assert_true(["8", "9", "a", "b"].contains(guid[19:20].to_owned()))
+  for key in ["$randomPhoneNumber", "$randomPhoneNumberExt", "$randomLocale"] {
+    let a = low.lookup(key).unwrap()
+    let b = high.lookup(key).unwrap()
+    assert_true(a != b, msg=key)
+    for value in [a, b] {
+      if key == "$randomPhoneNumber" {
+        assert_eq(value.length(), 12)
+      } else if key == "$randomPhoneNumberExt" {
+        assert_true(value.length() >= 14)
+      } else {
+        assert_true(value.length() >= 2 && value.length() <= 3)
+      }
+    }
+  }
+  for provider in [low, high] {
+    assert_true(
+      provider.lookup("$randomWords").unwrap().split(" ").to_array().length() >=
+      2,
+    )
+    assert_true(provider.lookup("$randomFilePath") is Some(_))
+    assert_true(provider.lookup("$randomDirectoryPath") is Some(_))
+    let avatar = provider.lookup("$randomAvatarImage").unwrap()
+    assert_true(
+      avatar.has_prefix("https://avatars.githubusercontent.com/") ||
+      avatar.has_prefix("https://cloudflare-ipfs.com/"),
+    )
+  }
+}

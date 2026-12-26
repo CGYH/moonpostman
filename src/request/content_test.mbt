@@ -748,3 +748,46 @@ test "proxy credentials use uri component encoding and resolve url objects" {
   ])
   assert_eq(list.resolve_url(target).unwrap().host(), "p2")
 }
+
+///|
+test "T1 cookie stringify exposes static SDK spelling" {
+  let fixtures : Array[(Json, String)] = [
+    ({ "name": "foo", "value": "fooTest" }, "foo=fooTest"),
+    (
+      {
+        "name": "foo",
+        "value": "fooTest",
+        "expires": "14 Jun 2017 00:00:00 PDT",
+      },
+      "foo=fooTest; Expires=Wed, 14 Jun 2017 07:00:00 GMT",
+    ),
+    (
+      { "name": "foo", "value": "fooTest", "httpOnly": true, "secure": true },
+      "foo=fooTest; Secure; HttpOnly",
+    ),
+    (
+      { "name": "foo", "value": "fooTest", "maxAge": 1502442248 },
+      "foo=fooTest; Max-Age=1502442248",
+    ),
+    (
+      {
+        "domain": ".httpbin.org",
+        "expires": 1502442248,
+        "hostOnly": false,
+        "httpOnly": false,
+        "name": "foo",
+        "path": "/",
+        "secure": false,
+        "session": false,
+        "value": "fooTest",
+      },
+      "foo=fooTest; Expires=1502442248; Domain=.httpbin.org; Path=/",
+    ),
+  ]
+  for fixture in fixtures {
+    assert_eq(
+      @request.Cookie::stringify(@request.Cookie::new(fixture.0)),
+      fixture.1,
+    )
+  }
+}

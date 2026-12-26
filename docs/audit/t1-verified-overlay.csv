@@ -1,0 +1,22 @@
+file,line,status,evidence,notes
+util.test.js,128,MIGRATED,src/request/encoding_test.mbt:T1 util nodeIt string and empty ArrayBuffer equivalents,ASCII string typed equivalent
+util.test.js,136,MIGRATED,src/request/encoding_test.mbt:T1 util nodeIt string and empty ArrayBuffer equivalents,Empty byte array typed equivalent
+dynamic-variables.test.js,6,DIFFERENT,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,JS descriptor object and generator metadata is not exported as such
+dynamic-variables.test.js,16,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,All exact 118 keys return Some at two injected endpoints
+dynamic-variables.test.js,22,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,All 118 names have dollar prefix
+dynamic-variables.test.js,28,DIFFERENT,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Range checked but lookup produces string rather than JS number
+dynamic-variables.test.js,32,DIFFERENT,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Timestamp value checked but lookup produces string rather than JS number
+dynamic-variables.test.js,36,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Exact ISO instant
+dynamic-variables.test.js,47,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Host UUID version four hex and variant
+dynamic-variables.test.js,52,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Distinct injected endpoint phone values and lengths
+dynamic-variables.test.js,61,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Distinct endpoint locales length two or three
+dynamic-variables.test.js,70,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Distinct endpoint phone extensions and lengths
+dynamic-variables.test.js,79,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,At least two words
+dynamic-variables.test.js,87,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,File path present
+dynamic-variables.test.js,94,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Directory path present
+dynamic-variables.test.js,101,MIGRATED,src/property/property_test.mbt:T1 dynamic variable declaration witnesses,Both pinned avatar domains
+cookie.test.js,314,VERIFIED,src/request/content_test.mbt:T1 cookie stringify exposes static SDK spelling,No adjustment to inherited per-file classification
+cookie.test.js,323,VERIFIED,src/request/content_test.mbt:T1 cookie stringify exposes static SDK spelling,No adjustment to inherited per-file classification
+cookie.test.js,333,VERIFIED,src/request/content_test.mbt:T1 cookie stringify exposes static SDK spelling,No adjustment to inherited per-file classification
+cookie.test.js,344,VERIFIED,src/request/content_test.mbt:T1 cookie stringify exposes static SDK spelling,No adjustment to inherited per-file classification
+cookie.test.js,354,VERIFIED,src/request/content_test.mbt:T1 cookie stringify exposes static SDK spelling,No adjustment to inherited per-file classification

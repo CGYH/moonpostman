@@ -11,31 +11,35 @@ object-model scope, not an execution or transport engine.
 | --- | --- |
 | MIGRATED | A direct MoonBit assertion or typed behavior supplies evidence for the declaration. |
 | DIFFERENT | The JavaScript call shape, prototype behavior, native runtime representation, original security input/timing contract, or another specified behavior is not reproduced. Related pure-data coverage does not make the original declaration equivalent. |
-| OUT_OF_SCOPE | The declaration depends on faker generation, network/Node transport, or another explicitly excluded capability. Data models associated with those capabilities remain implemented where applicable. |
+| OUT_OF_SCOPE | The declaration depends on network/Node transport or another explicitly excluded capability. Data models associated with those capabilities remain implemented where applicable. |
 | UPSTREAM_SKIPPED | The pinned upstream test is explicitly skipped; it is not counted as a passing declaration. |
 
 The table accounts for **static call sites**, including one environment-conditional `it`/`it.skip` site, not runtime test invocations.
 A declaration inside a JavaScript loop may generate several upstream runtime
 cases. One conditional call site may execute or be skipped by the environment. The MoonBit
-suite currently contains 385 test blocks, a different unit
+suite currently contains 423 test blocks, a different unit
 of measurement.
 
 ## Summary
 
 | Status | Declarations |
 | --- | ---: |
-| MIGRATED | 993 |
-| DIFFERENT | 200 |
-| OUT_OF_SCOPE | 25 |
+| MIGRATED | 1,006 |
+| DIFFERENT | 203 |
+| OUT_OF_SCOPE | 11 |
 | UPSTREAM_SKIPPED | 2 |
-| **Total** | **1,220** classified / **1,222** static |
+| **Total** | **1,222** classified / **1,222** static |
 
-Of the 1,218 declarations not skipped upstream, 81.53% are MIGRATED. This is a
-statement about declaration-level evidence, not 81.53% runtime equivalence.
-The T1 re-audit also records two `util` nodeIt declarations (util:128/136) in
-the 1,222 static total; their classification is pending T2 and they are not
-silently counted as MIGRATED. The `content-info:29` conditional MP3 site is
-already one of the 48 content-info declarations.
+Of the 1,220 declarations not explicitly skipped upstream, 82.46% are recorded
+as MIGRATED in the updated aggregate ledger. This does **not** mean 82.46%
+runtime equivalence. The independent T1 scan confirmed all 1,222 static sites
+and all 37 per-file counts. The two previously unclassified Node-only utility
+sites now have exact typed witnesses, and all 14 former out-of-scope dynamic
+declarations are reclassified (11 MIGRATED, 3 DIFFERENT). The prior private
+declaration-level classification ledger is not available on this checkout;
+unchanged per-file classifications below are inherited, not independently
+reverified. See [T1 evidence](t4-t1-declarations.md) for the reproducible
+source inventory, explicit evidence overlay, and separate API signature audit.
 
 ## Per-file accounting
 
@@ -48,7 +52,7 @@ already one of the 48 content-info declarations.
 | cookie-list.test.js | 1 | 0 | 1 | 0 | 0 |
 | cookie.test.js | 42 | 34 | 8 | 0 | 0 |
 | description.test.js | 10 | 7 | 3 | 0 | 0 |
-| dynamic-variables.test.js | 14 | 0 | 0 | 14 | 0 |
+| dynamic-variables.test.js | 14 | 11 | 3 | 0 | 0 |
 | event-list.test.js | 13 | 11 | 2 | 0 | 0 |
 | event.test.js | 19 | 16 | 3 | 0 | 0 |
 | form-param.test.js | 9 | 8 | 1 | 0 | 0 |
@@ -73,12 +77,12 @@ already one of the 48 content-info declarations.
 | url-match-pattern-list.test.js | 4 | 4 | 0 | 0 | 0 |
 | url-match-pattern.test.js | 59 | 51 | 8 | 0 | 0 |
 | url.test.js | 164 | 150 | 14 | 0 | 0 |
-| util.test.js | 20 | 12 | 8 | 0 | 0 |
+| util.test.js | 22 | 14 | 8 | 0 | 0 |
 | variable-list.test.js | 18 | 14 | 3 | 1 | 0 |
 | variable-scope.test.js | 98 | 87 | 10 | 0 | 1 |
 | variable.test.js | 50 | 36 | 14 | 0 | 0 |
 | version.test.js | 12 | 10 | 2 | 0 | 0 |
-| **Total** | **1,220** classified / **1,222** static | **993** | **200** | **25** | **2** |
+| **Total** | **1,222** | **1,006** | **203** | **11** | **2** |
 
 ## Deliberate scope boundaries
 
@@ -89,7 +93,7 @@ already one of the 48 content-info declarations.
 | Faker dynamic variables | All 118 audited keys resolve: four V1 host/time keys plus 114 Faker 5.5.3 English keys. The full alphanumeric, directory, English name/country/job and internet-domain tables, alongside phone, IPv4/IPv6, MAC, color, coordinate, city, street-name, username, email, domain, URL and full-name/job-title generation, replace former samples for 31 keys. An additional 36 keys now use complete English commerce, company, hacker, database, month/weekday, currency, transaction and lorem word tables or actual company/product/finance composition and numeric ranges. Another 21 keys now use the pinned lorem and random-word composition, MIME/file-type/extension domains, filenames, street-address and hacker-phrase formats, and password character domain. The final four former fixed-sample keys (BIC, IBAN, Bitcoin, UserAgent) now use the pinned finance and UA format algorithms. No fixed sample pools remain. Date ranges and the no-argument SVG data URI now match pinned upstream output in UTC, preserving existing injected-source counts. Additional deterministic comparisons cover names, domains, addresses, network, coordinates and finite selections. Full independent differential verification is still pending. UUID/boolean/semver/locale/avatar/image-data-URI/dates use injected sources. Host random units use entropy where supplied; wasm-gc without entropy uses a per-instance advancing non-cryptographic SplitMix64 stream, not a single clock value. Unknown keys stay unresolved; overrides/disabled/repeated/document preservation tested. |
 | Substitution engine | Plain snapshot vs VariableList null/array/object rendering, root string/array rules for `replace_substitutions_in`, VariableScope string/array wrapping, 19-pass limit, token edge cases, closure/override/disabled/repeated evaluation, and all 118 dynamic keys through public replace paths are covered. Moon `replace_substitutions_in` root arrays become numeric-key objects, matching the reference static helper; VariableScope preserves wrapped arrays. |
 | Current-object resolution | 16 inherited composite types expose `to_object_resolved` and `find_substitutions` over their full current `to_json`, not only the base property projection. Request header/URL edits re-resolve and removals disappear; parent-chain root variables, explicit scope, overrides, ignore-own behavior and no-source errors are tested. Folder/Item/Request/Response incidental `variable` arrays stay document/model-accessible but are not SDK resolution sources. The additive `to_sdk_object_resolved` views cover Collection, ItemGroup, Item, Request and Response with upstream SDK serialization and Request ownership semantics. |
-| Response charset decoding | Stream Buffer decoding uses the vendored WHATWG encoding core, generated iconv-lite SBCS tables and an alias/special-label layer; all 413 audited decoder keys are reachable. The R2 repair corrects UTF-16/32, CESU-8 and binary handling; an independent 6,592-case corpus has 234 remaining multibyte differences across 48 labels (same across four targets). See [R2 differential evidence](t4-r2-differential.md). R3 real-header rerun is covered by the R3 consumer. |
+| Response charset decoding | Stream Buffer decoding uses the vendored WHATWG encoding core, generated iconv-lite SBCS tables and an alias/special-label layer. The R2 repair corrects UTF-16/32, CESU-8, binary and multibyte encodings; an independent corpus of 6,592 cases plus 2,177,424 DBCS cases per target has zero differences across all four targets. See [R2 differential evidence](t4-r2-differential.md). R3 real-header rerun is covered by the R3 consumer. |
 | Content info and signatures | MIME 3.0.0/mime-format 2.0.2 forward tables and 58 file-type 3.9.0 signature rules are generated; the reverse extension table has no SDK entry and is not used. |
 | JSON/JSONP parsing | BOM handling matches liquid-json 0.3.1 (including U+FEFF/U+BBBF and UTF-16/UTF-8 byte markers), comments/trailing commas are rejected, errors carry line/column/context, and optional reviver paths cover objects, arrays, root deletion and JSONP. |
 | Status, size and timing | The 69 http-reasons 0.1.0 names/details match the pinned database; 100–599 details fall back to code-only for unknown codes. Size follows JS numeric coercion; `size_json()` preserves string downloadedBytes/concatenated total, while typed `size()` is a numeric projection. timingPhases follows JS falsy secureConnect and NaN-to-null missing-field behavior. |

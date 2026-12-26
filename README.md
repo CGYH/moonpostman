@@ -172,8 +172,8 @@ provide:
 - `postman-runtime`.
 
 See [the compliance matrix](docs/compliance.md) for the complete 37-file,
-1,222-static-declaration accounting, the two nodeIt supplements still pending
-T2 classification, and the meanings of `MIGRATED`,
+1,222-static-declaration accounting, the independently verified nodeIt and
+dynamic declaration supplements, and the meanings of `MIGRATED`,
 `DIFFERENT`, `OUT_OF_SCOPE` and `UPSTREAM_SKIPPED`. `DIFFERENT` is not a passing
 compatibility claim.
 
