@@ -291,6 +291,12 @@ pub fn array_buffer_text(bytes : Array[Int32]) -> String {
 /// unknown labels fall back to lossy UTF-8 like iconv-lite's default in the
 /// fixed upstream. BOM stripping follows the declared UTF family only.
 pub fn decode_response_bytes(bytes : Array[Int32], charset : String?) -> String {
+  // Resolve DBCS aliases before WHATWG normalization merges different tables.
+  if charset is Some(raw) {
+    if @internal_encoding.iconv_dbcs_index(iconv_dbcs_key(raw)) is Some(codec) {
+      return iconv_dbcs_text(bytes, codec)
+    }
+  }
   let mut label = match charset {
     Some(value) => normalize_charset_label(value)
     None => "UTF-8"

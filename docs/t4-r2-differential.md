@@ -13,9 +13,10 @@ of the original T4 2,478 cases.
 | Revision | Cases | Mismatches | Labels with mismatches |
 | --- | ---: | ---: | ---: |
 | 4865347 (before R2 UTF repair) | 6,592 | 311 | 60 |
-| R2 UTF / binary repair (this change) | 6,592 | 234 | 48 |
+| 5d61e57 (R2 UTF / binary repair) | 6,592 | 234 | 48 |
+| R2 DBCS repair | 6,592 | 0 | 0 |
 
-All four backends (JS, Native, Wasm and Wasm-GC) produce the same 234
+At 5d61e57, all four backends (JS, Native, Wasm and Wasm-GC) produced the same 234
 remaining mismatches, with identical mismatch JSON SHA-256
 `f5b6ad0e516b2021d747e403d80d0dfca2408d77d61b4f88b700ac3f22f93f39`.
 
@@ -26,7 +27,39 @@ all 77 differences eliminated from this corpus and extra edge cases.
 Remaining mismatches are in the eight iconv multibyte codec families
 (Shift_JIS, CP936, GBK, GB18030, CP949, CP950, Big5-HKSCS, EUC-JP);
 the reference tables and invalid-byte replay semantics differ from WHATWG.
-They must be repaired and independently tested before R2 can pass.
+The second repair replaces these public decoder routes with the complete
+reference tries (930 nodes, 739 unique packed rows, 48 aliases), separate
+CP936/GBK and CP950/Big5-HKSCS mappings, GB18030 range conversion and
+invalid/truncated-sequence replay. It eliminates all 234 remaining
+corpus differences on all four targets. The historical vendored WHATWG
+encoding core remains available for its existing consumers.
+
+The DBCS regression includes every remaining counterexample and additional
+alias, sequence, and malformed/truncated cases. The deployable data is not
+a sample list: regenerate it using the pinned module:
+
+```sh
+node .github/scripts/generate-iconv-dbcs.cjs /path/to/iconv-lite
+moon fmt src/internal_encoding
+```
+
+An independent exhaustive harness additionally compares actual decoded
+UTF-16 code units for all 524,288 two-byte inputs across the eight DBCS
+families, all 65,536 EUC-JP 8F-prefixed triples, and all 1,587,600
+syntactic GB18030 four-byte pointers (including out-of-range pointers).
+This is 2,177,424 inputs per target. It compares each input individually
+and fails on missing or duplicate groups. The exhaustive run reports
+zero mismatches (2,177,424/2,177,424) independently on JS, Native, Wasm
+and Wasm-GC. All four also pass 404/404 strict regression tests, builds,
+collection example execution, all-target checks and format checks.
+
+```sh
+node .github/scripts/compare-iconv-dbcs.cjs /path/to/iconv-lite js
+```
+
+These results establish parity for the independently enumerated corpora,
+not a replay of the original T4 report or a proof over all arbitrary
+length streams/labels.
 
 Reproduction with a local unpacked iconv-lite 0.6.3 and its dependency
 safer-buffer:

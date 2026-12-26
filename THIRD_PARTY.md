@@ -66,9 +66,12 @@ iconv-lite's MIT license is reproduced in `LICENSE-iconv-lite` in that
 directory. All 413 audited decoder keys are reachable through the vendored core,
 generated tables and alias/special-label handling; the R2/R3 four-target
 consumers exercise real headers and the decoder table boundary. The response
-UTF-16/32 and CESU-8 decoder adaptation follows iconv-lite 0.6.3 (MIT,
-`LICENSE-iconv-lite`); the independent R2 differential harness and current
-multibyte discrepancies are documented in `docs/t4-r2-differential.md`.
+UTF-16/32, CESU-8 and the eight DBCS decoder adaptations follow iconv-lite
+0.6.3 (MIT, `LICENSE-iconv-lite`). Complete DBCS trie mappings and GB18030
+ranges are generated into `src/internal_encoding/gen_iconv_dbcs.mbt` using
+`.github/scripts/generate-iconv-dbcs.cjs`; no Node runtime is required.
+Independent R2 differential results are documented in
+`docs/t4-r2-differential.md`.
 
 ## MIME and file-signature data
 
