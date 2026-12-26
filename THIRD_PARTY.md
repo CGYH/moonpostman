@@ -99,7 +99,13 @@ Faker generators. The full 36-character alphanumeric alphabet is from Faker
 Postman Collection 5.3.1 `lib/superstring/dynamic-variables.js` (Apache-2.0;
 reference license below). Phone, IPv4/IPv6, MAC, RGB and coordinate generation
 now implements the relevant Faker 5.5.3 formats and numeric ranges using
-injected random values, without JS runtime code. UUID, boolean, semver,
+injected random values, without JS runtime code. The full English name,
+country, city, street, job-title and email/domain definitions are vendored in
+`src/property/dynamic_faker_locale_data.mbt`, reproducibly extracted from
+Faker 5.5.3 by `.github/scripts/generate-faker-locale.cjs`; the source ordering
+and duplicate entries are preserved for selection probabilities. City, street,
+full-name, username, email, domain, URL and job-title composition follows the
+corresponding default upstream generator branches. UUID, boolean, semver,
 locale, avatar and date keys also use injected sources. No JS runtime
 or Faker package is linked at runtime. Date text uses a UTC `GMT+0000`
 Date.toString shape because MoonBit core has no local-timezone API.

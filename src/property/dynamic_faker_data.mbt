@@ -160,14 +160,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "adapter", "matrices",
       ])
     "$randomCatsImage" => Some(["http://placeimg.com/640/480/cats"])
-    "$randomCity" =>
-      Some([
-        "Andersonfurt", "Arden-Arcade", "New Elissa", "Reading", "Homenickville",
-        "South Virgil", "North Abe", "New Aylahaven", "Lake Jacksonshire", "Coleland",
-        "Chaunceyside", "West Jaylinmouth", "South Selinastad", "Howeport", "East Hayleefort",
-        "Terrychester", "Coleburgh", "Marquardtville", "Smyrna", "Lake Patriciabury",
-        "Opaltown", "Dickensberg", "Buffalo", "Hendersonchester",
-      ])
     "$randomCityImage" => Some(["http://placeimg.com/640/480/city"])
     "$randomColor" =>
       Some([
@@ -204,19 +196,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Dietrich LLC",
       ])
     "$randomCompanySuffix" => Some(["LLC", "Inc", "and Sons", "Group"])
-    "$randomCountry" =>
-      Some([
-        "Rwanda", "Saint Lucia", "Burkina Faso", "Northern Mariana Islands", "Tajikistan",
-        "Niue", "Antarctica (the territory South of 60 deg S)", "Nigeria", "Papua New Guinea",
-        "Hong Kong", "Malta", "Yemen", "British Indian Ocean Territory (Chagos Archipelago)",
-        "Mauritius", "Guadeloupe", "Ghana", "Sri Lanka", "Chad", "Heard Island and McDonald Islands",
-        "Svalbard & Jan Mayen Islands", "Mali", "Liechtenstein", "Poland", "Gabon",
-      ])
-    "$randomCountryCode" =>
-      Some([
-        "TN", "FI", "NG", "CV", "PM", "CG", "CU", "AM", "NP", "TK", "JO", "KZ", "KN",
-        "YE", "IQ", "PY", "BW", "BH", "TM", "MD", "IO", "AW", "BQ", "GG",
-      ])
     "$randomCreditCardMask" =>
       Some([
         "9504", "7936", "5099", "1686", "4980", "3370", "2925", "3470", "1599", "1086",
@@ -281,43 +260,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "/usr/sbin", "/usr/share", "/usr/src", "/var", "/var/log", "/var/mail", "/var/spool",
         "/var/tmp", "/var/yp",
       ])
-    "$randomDomainName" =>
-      Some([
-        "andreane.info", "kasey.net", "nathen.name", "sheldon.net", "danyka.biz",
-        "matt.org", "henry.biz", "anais.info", "cortez.name", "kory.name", "drake.biz",
-        "obie.name", "dalton.org", "gus.org", "adela.org", "fletcher.name", "cyril.name",
-        "maybell.info", "timmy.org", "aylin.name", "lionel.net", "zander.name", "baylee.info",
-        "libby.info",
-      ])
-    "$randomDomainSuffix" => Some(["biz", "com", "name", "org", "info", "net"])
-    "$randomDomainWord" =>
-      Some([
-        "malcolm", "jacey", "holly", "jarrell", "kirstin", "ada", "william", "mozelle",
-        "elenor", "stephan", "adrain", "meta", "jennyfer", "kylie", "rebecca", "mason",
-        "toni", "cordell", "jayde", "virgil", "mekhi", "garrison", "loraine", "duncan",
-      ])
-    "$randomEmail" =>
-      Some([
-        "Marianna.Mueller7@yahoo.com", "Lauretta69@hotmail.com", "Urban_Weimann19@hotmail.com",
-        "Adam_Koepp@gmail.com", "Eriberto.Nolan@hotmail.com", "Rosa.Roberts@yahoo.com",
-        "Freda.Leuschke@gmail.com", "Eva_Borer@yahoo.com", "Salvatore.Bauch72@gmail.com",
-        "Berry6@gmail.com", "Melissa.Bahringer@yahoo.com", "Rosina.Hintz@hotmail.com",
-        "Keith_Brekke@hotmail.com", "Milan.Waters@gmail.com", "Elliott78@gmail.com",
-        "Eliseo.Jakubowski91@yahoo.com", "Macey.Morissette78@hotmail.com", "Hellen_Heaney38@gmail.com",
-        "Everardo.Carroll25@hotmail.com", "Aileen.Rosenbaum30@gmail.com", "Mireya.Buckridge@yahoo.com",
-        "Joaquin35@hotmail.com", "Justina78@gmail.com", "Ian20@yahoo.com",
-      ])
-    "$randomExampleEmail" =>
-      Some([
-        "Shania_Bailey46@example.com", "Ricky_Kemmer90@example.org", "Rylee21@example.org",
-        "Laura91@example.org", "Salma.Cole@example.org", "Alyce.Borer95@example.org",
-        "Rico.Schamberger@example.net", "Jalon23@example.org", "Terry.Renner67@example.net",
-        "Heidi.Skiles35@example.net", "Lola_Zulauf65@example.com", "Jaqueline.Fisher92@example.net",
-        "Curtis.Abernathy78@example.net", "Ashley.Schmidt@example.net", "Eveline.Lind@example.org",
-        "Ardella.White71@example.net", "Jessyca9@example.net", "Rocky.Roob@example.net",
-        "Gretchen6@example.com", "Walton.Treutel@example.com", "Benedict_Kassulke@example.org",
-        "Juston.Becker@example.net", "Patrick80@example.org", "Marisol_Herman@example.org",
-      ])
     "$randomFashionImage" => Some(["http://placeimg.com/640/480/fashion"])
     "$randomFileExt" =>
       Some([
@@ -353,23 +295,7 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "text", "audio", "video", "x-conference", "font", "multipart", "application",
         "chemical", "image", "model", "message", "x-shader",
       ])
-    "$randomFirstName" =>
-      Some([
-        "Elliott", "Orpha", "Isabell", "Jeffry", "Adan", "Nicholas", "Destany", "Ervin",
-        "Ramona", "Julien", "Alberto", "Thora", "Aimee", "Francesco", "Bennett",
-        "Miles", "Israel", "Aditya", "Merle", "Rick", "Lemuel", "Luella", "Shayne",
-        "Zula",
-      ])
     "$randomFoodImage" => Some(["http://placeimg.com/640/480/food"])
-    "$randomFullName" =>
-      Some([
-        "Sandy Spinka I", "Lorenzo Ullrich", "Bertha Breitenberg", "Devin Gerhold",
-        "Lois Ernser", "Oliver Wisoky", "Chelsea Cartwright", "Bryant Kshlerin",
-        "Aubrey Dach", "Hannah Walsh IV", "Alvin Wunsch", "Alexis Gislason", "Donald Abshire",
-        "Clinton O'Hara", "Mrs. Molly Trantow", "Jeffrey Kiehn", "Cathy Stamm Sr.",
-        "Molly Larson", "Katherine Conroy", "Ms. Emma Fadel", "Mrs. Marsha Terry",
-        "Rhonda Emard", "Ethel Wintheiser", "Misty Murray",
-      ])
     "$randomImageDataUri" =>
       Some([
         "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20baseProfile%3D%22full%22%20width%3D%22undefined%22%20height%3D%22undefined%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22grey%22%2F%3E%3Ctext%20x%3D%22NaN%22%20y%3D%22NaN%22%20font-size%3D%2220%22%20alignment-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22white%22%3Eundefinedxundefined%3C%2Ftext%3E%3C%2Fsvg%3E",
@@ -380,45 +306,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "parsing", "quantifying", "calculating", "overriding", "hacking", "synthesizing",
         "bypassing", "navigating", "compressing", "backing up", "copying", "generating",
         "transmitting", "programming", "connecting", "indexing",
-      ])
-    "$randomJobArea" =>
-      Some([
-        "Branding", "Web", "Infrastructure", "Implementation", "Integration", "Identity",
-        "Metrics", "Brand", "Directives", "Solutions", "Functionality", "Group",
-        "Mobility", "Creative", "Accounts", "Usability", "Paradigm", "Security",
-        "Division", "Operations", "Program", "Assurance", "Response", "Research",
-      ])
-    "$randomJobDescriptor" =>
-      Some([
-        "District", "Senior", "Central", "Direct", "Future", "Regional", "Dynamic",
-        "Corporate", "International", "Internal", "Global", "Legacy", "Forward",
-        "Human", "Chief", "Product", "Investor", "Lead", "Principal", "National",
-        "Customer",
-      ])
-    "$randomJobTitle" =>
-      Some([
-        "National Markets Architect", "Lead Solutions Supervisor", "Investor Quality Manager",
-        "Customer Applications Administrator", "Lead Optimization Liaison", "Internal Accountability Representative",
-        "Senior Branding Planner", "Global Marketing Assistant", "National Integration Liaison",
-        "District Mobility Orchestrator", "Legacy Paradigm Administrator", "Dynamic Applications Consultant",
-        "Dynamic Interactions Manager", "Principal Functionality Officer", "Legacy Accountability Designer",
-        "Chief Research Producer", "Internal Program Designer", "Investor Metrics Agent",
-        "Corporate Implementation Coordinator", "National Response Analyst", "Human Data Coordinator",
-        "Forward Tactics Liaison", "Product Implementation Producer", "Chief Applications Facilitator",
-      ])
-    "$randomJobType" =>
-      Some([
-        "Developer", "Facilitator", "Producer", "Architect", "Technician", "Administrator",
-        "Orchestrator", "Executive", "Liaison", "Specialist", "Director", "Representative",
-        "Planner", "Assistant", "Manager", "Designer", "Officer", "Associate", "Coordinator",
-        "Supervisor", "Consultant", "Engineer", "Analyst", "Strategist",
-      ])
-    "$randomLastName" =>
-      Some([
-        "Schneider", "McLaughlin", "Rolfson", "Kassulke", "Marquardt", "Gutmann",
-        "Satterfield", "Zemlak", "Zulauf", "Stark", "Heathcote", "Dicki", "Bogan",
-        "Bartell", "Hintz", "Gibson", "Beer", "McClure", "Bernhard", "Legros", "Lueilwitz",
-        "Bogisich", "Keeling", "Herzog",
       ])
     "$randomLocale" =>
       Some([
@@ -604,11 +491,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "September", "May", "April", "February", "June", "December", "March", "October",
         "August", "July", "November", "January",
       ])
-    "$randomNamePrefix" => Some(["Ms.", "Mr.", "Dr.", "Miss", "Mrs."])
-    "$randomNameSuffix" =>
-      Some([
-        "IV", "II", "III", "DVM", "Jr.", "I", "PhD", "MD", "DDS", "Sr.", "V",
-      ])
     "$randomNatureImage" => Some(["http://placeimg.com/640/480/nature"])
     "$randomNightlifeImage" => Some(["http://placeimg.com/640/480/nightlife"])
     "$randomNoun" =>
@@ -686,7 +568,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Unbranded Rubber Chips", "Practical Wooden Table", "Practical Plastic Chips",
         "Handmade Soft Keyboard",
       ])
-    "$randomProtocol" => Some(["https", "http"])
     "$randomSportsImage" => Some(["http://placeimg.com/640/480/sports"])
     "$randomStreetAddress" =>
       Some([
@@ -698,27 +579,9 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "1741 Bernard Locks", "37470 Smitham Viaduct", "5025 VonRueden Inlet", "4317 Nicolas Path",
         "994 George Station",
       ])
-    "$randomStreetName" =>
-      Some([
-        "Karlee Rest", "Marley Station", "Nicolas Forks", "Wuckert Ridge", "Swaniawski Summit",
-        "Parker Ridge", "Mervin Trail", "Hazel Shoals", "Bergstrom Mill", "Jacobi Mission",
-        "Frankie Grove", "Kreiger Turnpike", "Stracke Squares", "Stewart Street",
-        "Vandervort Ports", "Aurelie Groves", "Neha Knoll", "Nitzsche Hills", "Krajcik Road",
-        "Lockman Union", "VonRueden Branch", "Schaefer Locks", "Bridgette Parks",
-        "Terrell Rest",
-      ])
     "$randomTransactionType" =>
       Some(["payment", "withdrawal", "invoice", "deposit"])
     "$randomTransportImage" => Some(["http://placeimg.com/640/480/transport"])
-    "$randomUrl" =>
-      Some([
-        "http://raleigh.info", "https://rex.biz", "https://jadyn.biz", "https://israel.com",
-        "https://michael.com", "http://amy.com", "https://lilla.biz", "https://mylene.biz",
-        "https://reynold.org", "http://kirk.net", "http://jane.com", "https://domenico.info",
-        "http://garfield.biz", "https://jerome.com", "http://arne.info", "http://gladys.org",
-        "http://elyssa.info", "https://beulah.biz", "https://vaughn.info", "http://shanelle.org",
-        "https://deja.com", "https://maia.name", "http://austin.com", "https://nicola.org",
-      ])
     "$randomUserAgent" =>
       Some([
         "Mozilla/5.0 (Windows; U; Windows NT 5.2) AppleWebKit/531.2.2 (KHTML, like Gecko) Chrome/20.0.812.0 Safari/531.2.2",
@@ -742,15 +605,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Opera/11.29 (Windows NT 5.0; U; HE Presto/2.9.171 Version/12.00)", "Mozilla/5.0 (compatible; MSIE 8.0; Windows NT 5.1; Trident/3.0)",
         "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 5.2; Trident/5.1; .NET CLR 3.2.95640.4)",
         "Mozilla/5.0 (Windows; U; Windows NT 5.2) AppleWebKit/538.2.0 (KHTML, like Gecko) Chrome/15.0.859.0 Safari/538.2.0",
-      ])
-    "$randomUserName" =>
-      Some([
-        "Jarred_Tromp29", "Cicero_Shanahan", "Peyton.Sanford", "Torrey.Metz", "Milford92",
-        "Chase20", "Donato0", "Leanne_Lubowitz", "Wilfrid98", "Juston.Botsford",
-        "Carli_Sawayn76", "Willis.McCullough42", "Reinhold.Howell", "Autumn_Rohan13",
-        "Winfield_Emard", "Barney.Collins", "Angelina_McCullough94", "Bell_Dicki64",
-        "Shaylee.Lebsack8", "Mozell.Nicolas10", "Maybell.Rau63", "Garrison11", "Mac.Corkery",
-        "Alessia10",
       ])
     "$randomVerb" =>
       Some([

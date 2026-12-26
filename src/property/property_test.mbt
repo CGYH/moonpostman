@@ -1621,3 +1621,86 @@ test "V2 generated network addresses and phone numbers are not limited to sample
     assert_eq(values.length(), 64, msg=key)
   }
 }
+
+///|
+test "V2 pinned Faker name city email and domain full locale endpoints" {
+  let low = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.0 },
+    fn() { "unused" },
+  )
+  let high = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.9999999999999999 },
+    fn() { "unused" },
+  )
+  assert_eq(low.lookup("$randomFirstName"), Some("Aaliyah"))
+  assert_eq(high.lookup("$randomFirstName"), Some("Zula"))
+  assert_eq(low.lookup("$randomLastName"), Some("Abbott"))
+  assert_eq(high.lookup("$randomLastName"), Some("Zulauf"))
+  assert_eq(low.lookup("$randomFullName"), Some("Mr. James Abbott"))
+  assert_eq(high.lookup("$randomFullName"), Some("Kristie Zulauf"))
+  assert_eq(low.lookup("$randomCity"), Some("North Aaliyahtown"))
+  assert_eq(high.lookup("$randomCity"), Some("Yuma"))
+  assert_eq(low.lookup("$randomStreetName"), Some("Abbott Alley"))
+  assert_eq(high.lookup("$randomStreetName"), Some("Zula Wells"))
+  assert_eq(low.lookup("$randomCountry"), Some("Afghanistan"))
+  assert_eq(high.lookup("$randomCountry"), Some("Zimbabwe"))
+  assert_eq(low.lookup("$randomCountryCode"), Some("AD"))
+  assert_eq(high.lookup("$randomCountryCode"), Some("ZW"))
+  assert_eq(low.lookup("$randomEmail"), Some("Aaliyah0@gmail.com"))
+  assert_eq(high.lookup("$randomEmail"), Some("Zula_Zulauf99@hotmail.com"))
+  assert_eq(low.lookup("$randomExampleEmail"), Some("Aaliyah0@example.org"))
+  assert_eq(
+    high.lookup("$randomExampleEmail"),
+    Some("Zula_Zulauf99@example.net"),
+  )
+  assert_eq(low.lookup("$randomUrl"), Some("http://aaliyah.com"))
+  assert_eq(high.lookup("$randomUrl"), Some("https://zula.org"))
+  assert_eq(low.lookup("$randomJobTitle"), Some("Lead Solutions Supervisor"))
+  assert_eq(
+    high.lookup("$randomJobTitle"),
+    Some("Principal Metrics Strategist"),
+  )
+}
+
+///|
+test "V2 all pinned English name and country entries are reachable and city email are not sampled" {
+  for
+    (key, count) in [
+      ("$randomFirstName", 3007),
+      ("$randomLastName", 473),
+      ("$randomCountry", 244),
+      ("$randomCountryCode", 249),
+    ] {
+    let values : Map[String, Bool] = Map([])
+    for i in 0..<count {
+      let source = @property.DynamicVariables::with_generators(
+        fn() { 0L },
+        fn() { (i.to_double() + 0.5) / count.to_double() },
+        fn() { "unused" },
+      )
+      values.set(source.lookup(key).unwrap(), true)
+    }
+    assert_eq(values.length(), count, msg=key)
+  }
+  for
+    key in [
+      "$randomCity", "$randomEmail", "$randomExampleEmail", "$randomUserName",
+    ] {
+    let state = [1234567L]
+    let source = @property.DynamicVariables::with_generators(
+      fn() { 0L },
+      fn() {
+        state[0] = state[0] * 48271L % 2147483647L
+        state[0].to_double() / 2147483647.0
+      },
+      fn() { "unused" },
+    )
+    let values : Map[String, Bool] = Map([])
+    for _ in 0..<64 {
+      values.set(source.lookup(key).unwrap(), true)
+    }
+    assert_true(values.length() >= 60, msg=key)
+  }
+}

@@ -140,6 +140,47 @@ fn DynamicVariables::dynamic_faker_value(
     }
     "$randomLatitude" => Some(self.dynamic_coordinate(900000))
     "$randomLongitude" => Some(self.dynamic_coordinate(1800000))
+    "$randomFirstName" => Some(self.dynamic_pick(faker_locale_first_name()))
+    "$randomLastName" => Some(self.dynamic_pick(faker_locale_last_name()))
+    "$randomFullName" => Some(self.dynamic_full_name())
+    "$randomNamePrefix" => Some(self.dynamic_pick(faker_locale_name_prefix()))
+    "$randomNameSuffix" => Some(self.dynamic_pick(faker_locale_name_suffix()))
+    "$randomJobDescriptor" =>
+      Some(self.dynamic_pick(faker_locale_job_descriptor()))
+    "$randomJobArea" => Some(self.dynamic_pick(faker_locale_job_area()))
+    "$randomJobType" => Some(self.dynamic_pick(faker_locale_job_type()))
+    "$randomJobTitle" =>
+      Some(
+        self.dynamic_pick(faker_locale_job_descriptor()) +
+        " " +
+        self.dynamic_pick(faker_locale_job_area()) +
+        " " +
+        self.dynamic_pick(faker_locale_job_type()),
+      )
+    "$randomCity" => Some(self.dynamic_city())
+    "$randomStreetName" => Some(self.dynamic_street_name())
+    "$randomCountry" => Some(self.dynamic_pick(faker_locale_country()))
+    "$randomCountryCode" => Some(self.dynamic_pick(faker_locale_country_code()))
+    "$randomUserName" => Some(self.dynamic_user_name())
+    "$randomEmail" => {
+      let provider = self.dynamic_pick(faker_locale_free_email())
+      Some(self.dynamic_user_name() + "@" + provider)
+    }
+    "$randomExampleEmail" => {
+      let provider = self.dynamic_pick(faker_locale_example_email())
+      Some(self.dynamic_user_name() + "@" + provider)
+    }
+    "$randomDomainWord" => Some(self.dynamic_domain_word())
+    "$randomDomainSuffix" =>
+      Some(self.dynamic_pick(faker_locale_domain_suffix()))
+    "$randomDomainName" => Some(self.dynamic_domain_name())
+    "$randomProtocol" => Some(self.dynamic_pick(["http", "https"]))
+    "$randomUrl" =>
+      Some(
+        self.dynamic_pick(["http", "https"]) +
+        "://" +
+        self.dynamic_domain_name(),
+      )
     "$randomImageDataUri" => Some(self.dynamic_image_data_uri())
     _ =>
       match dynamic_faker_samples(key) {
@@ -233,6 +274,114 @@ fn DynamicVariables::dynamic_coordinate(
   (magnitude / 10000).to_string() +
   "." +
   zero_pad_decimal(magnitude % 10000, 4)
+}
+
+///|
+fn DynamicVariables::dynamic_pick(
+  self : DynamicVariables,
+  values : Array[String],
+) -> String {
+  pick_faker_sample(values, (self.random_unit)())
+}
+
+///|
+fn DynamicVariables::dynamic_full_name(self : DynamicVariables) -> String {
+  let mode = self.dynamic_integer(9)
+  let gender = self.dynamic_integer(2)
+  let first = if gender == 0 {
+    self.dynamic_pick(faker_locale_male_first_name())
+  } else {
+    self.dynamic_pick(faker_locale_female_first_name())
+  }
+  let last = self.dynamic_pick(faker_locale_last_name())
+  let full = first + " " + last
+  if mode == 0 {
+    self.dynamic_pick(faker_locale_name_prefix()) + " " + full
+  } else if mode == 1 {
+    full + " " + self.dynamic_pick(faker_locale_name_suffix())
+  } else {
+    full
+  }
+}
+
+///|
+fn DynamicVariables::dynamic_city(self : DynamicVariables) -> String {
+  let prefixes = faker_locale_city_prefix()
+  let firsts = faker_locale_first_name()
+  let suffixes = faker_locale_city_suffix()
+  let lasts = faker_locale_last_name()
+  let cities = faker_locale_city_name()
+  let p = prefixes.length().to_int64()
+  let f = firsts.length().to_int64()
+  let s = suffixes.length().to_int64()
+  let l = lasts.length().to_int64()
+  let c = cities.length().to_int64()
+  // All five equally weighted Faker templates and every contributing table
+  // entry are reachable. A mixed-radix draw keeps one injected call per city,
+  // as promised by the original dynamic substitution API tests.
+  let size = p * f * s * l * c
+  let index = bounded_unit_index((self.random_unit)(), 5L * size)
+  let mode = index / size
+  let prefix = prefixes[(index / (f * s * l * c) % p).to_int()]
+  let first = firsts[(index / (s * l * c) % f).to_int()]
+  let suffix = suffixes[(index / (l * c) % s).to_int()]
+  let last = lasts[(index / c % l).to_int()]
+  let city = cities[(index % c).to_int()]
+  match mode {
+    0L => prefix + " " + first + suffix
+    1L => prefix + " " + first
+    2L => first + suffix
+    3L => last + suffix
+    _ => city
+  }
+}
+
+///|
+fn DynamicVariables::dynamic_street_name(self : DynamicVariables) -> String {
+  let suffix = self.dynamic_pick(faker_locale_street_suffix())
+  let name = if self.dynamic_integer(2) == 0 {
+    self.dynamic_pick(faker_locale_last_name())
+  } else {
+    self.dynamic_pick(faker_locale_first_name())
+  }
+  if suffix == "" {
+    name
+  } else {
+    name + " " + suffix
+  }
+}
+
+///|
+fn DynamicVariables::dynamic_user_name(self : DynamicVariables) -> String {
+  let first = self.dynamic_pick(faker_locale_first_name())
+  let last = self.dynamic_pick(faker_locale_last_name())
+  let result = match self.dynamic_integer(3) {
+    0 => first + self.dynamic_integer(100).to_string()
+    1 => first + self.dynamic_pick([".", "_"]) + last
+    _ =>
+      first +
+      self.dynamic_pick([".", "_"]) +
+      last +
+      self.dynamic_integer(100).to_string()
+  }
+  // The pinned en names use ASCII letters and apostrophes. Faker's userName
+  // removes apostrophes/spaces; its email slugify leaves this result unchanged.
+  result.replace_all(old="'", new="").replace_all(old=" ", new="")
+}
+
+///|
+fn DynamicVariables::dynamic_domain_word(self : DynamicVariables) -> String {
+  self
+  .dynamic_pick(faker_locale_first_name())
+  .replace_all(old="'", new="")
+  .to_lower()
+}
+
+///|
+fn DynamicVariables::dynamic_domain_name(self : DynamicVariables) -> String {
+  self.dynamic_domain_word() +
+  "." +
+  self.dynamic_pick(faker_locale_domain_suffix())
 }
 
 ///|
