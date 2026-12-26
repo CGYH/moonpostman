@@ -81,48 +81,99 @@ fn sbcs_text(index : Int32, bytes : Array[Int32]) -> String {
 }
 
 ///|
-fn utf16_auto_text(bytes : Array[Int32]) -> String {
-  let mut label = "UTF-16LE"
-  let mut start = 0
-  if bytes.length() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE {
-    start = 2
-  } else if bytes.length() >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF {
-    label = "UTF-16BE"
-    start = 2
-  } else if bytes.length() >= 1 && bytes[0] == 0 {
-    label = "UTF-16BE"
-  }
-  let data : Array[Byte] = []
-  let mut index = start
-  while index < bytes.length() {
-    data.push(bytes[index].to_byte())
-    index += 1
-  }
-  match @internal_encoding.decode(Bytes::from_array(data), label) {
-    Ok(text) => text
-    Err(_) => response_decode_utf8_lossy(bytes)
+// The JS reference retains unpaired UTF-16 code units. Construct them through
+// a substring of a valid surrogate pair rather than creating an invalid Char.
+fn write_js_code_unit(builder : StringBuilder, unit : Int32) -> Unit {
+  if unit >= 0xD800 && unit <= 0xDBFF {
+    let scalar = 0x10000 + ((unit - 0xD800) << 10)
+    let text = String::from_array([Int32::unsafe_to_char(scalar)])
+    builder.write_string(text.unsafe_substring(start=0, end=1))
+  } else if unit >= 0xDC00 && unit <= 0xDFFF {
+    let scalar = 0x10000 + unit - 0xDC00
+    let text = String::from_array([Int32::unsafe_to_char(scalar)])
+    builder.write_string(text.unsafe_substring(start=1, end=2))
+  } else {
+    builder.write_char(Int32::unsafe_to_char(unit))
   }
 }
 
 ///|
-fn utf32_auto_text(bytes : Array[Int32]) -> String {
-  if bytes.length() >= 4 &&
-    bytes[0] == 0xFF &&
-    bytes[1] == 0xFE &&
-    bytes[2] == 0 &&
-    bytes[3] == 0 {
-    utf32_explicit_text(bytes[4:].to_owned(), false)
-  } else if bytes.length() >= 4 &&
-    bytes[0] == 0 &&
-    bytes[1] == 0 &&
-    bytes[2] == 0xFE &&
-    bytes[3] == 0xFF {
-    utf32_explicit_text(bytes[4:].to_owned(), true)
-  } else if bytes.length() >= 1 && bytes[0] == 0 {
-    utf32_explicit_text(bytes, true)
-  } else {
-    utf32_explicit_text(bytes, false)
+fn utf16_explicit_text(bytes : Array[Int32], big_endian : Bool) -> String {
+  let out = StringBuilder(capacity=bytes.length() / 2)
+  let mut index = 0
+  while index + 1 < bytes.length() {
+    let a = bytes[index] & 0xFF
+    let b = bytes[index + 1] & 0xFF
+    let unit = if big_endian { (a << 8) | b } else { (b << 8) | a }
+    if index != 0 || unit != 0xFEFF {
+      write_js_code_unit(out, unit)
+    }
+    index += 2
   }
+  // iconv-lite/Node discard the incomplete last code unit.
+  out.to_string()
+}
+
+///|
+fn utf16_auto_text(bytes : Array[Int32]) -> String {
+  if bytes.length() >= 2 {
+    if bytes[0] == 0xFE && bytes[1] == 0xFF {
+      return utf16_explicit_text(bytes, true)
+    }
+    if bytes[0] == 0xFF && bytes[1] == 0xFE {
+      return utf16_explicit_text(bytes, false)
+    }
+  }
+  let mut le = 0
+  let mut be = 0
+  let mut i = 0
+  // Upstream counts possible ASCII code units in the first 100 characters.
+  while i + 1 < bytes.length() && i < 200 {
+    if bytes[i] == 0 && bytes[i + 1] != 0 {
+      be += 1
+    }
+    if bytes[i] != 0 && bytes[i + 1] == 0 {
+      le += 1
+    }
+    i += 2
+  }
+  utf16_explicit_text(bytes, be > le)
+}
+
+///|
+fn utf32_auto_text(bytes : Array[Int32]) -> String {
+  if bytes.length() >= 4 {
+    if bytes[0] == 0xFF && bytes[1] == 0xFE && bytes[2] == 0 && bytes[3] == 0 {
+      return utf32_explicit_text(bytes, false)
+    }
+    if bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0xFE && bytes[3] == 0xFF {
+      return utf32_explicit_text(bytes, true)
+    }
+  }
+  let mut le = 0
+  let mut be = 0
+  let mut i = 0
+  // iconv-lite scores BMP units positively and invalid code points negatively.
+  while i + 3 < bytes.length() && i < 400 {
+    let a = bytes[i] & 0xFF
+    let b = bytes[i + 1] & 0xFF
+    let c = bytes[i + 2] & 0xFF
+    let d = bytes[i + 3] & 0xFF
+    if a != 0 || b > 0x10 {
+      be -= 1
+    }
+    if d != 0 || c > 0x10 {
+      le -= 1
+    }
+    if a == 0 && b == 0 && (c != 0 || d != 0) {
+      be += 1
+    }
+    if (a != 0 || b != 0) && c == 0 && d == 0 {
+      le += 1
+    }
+    i += 4
+  }
+  utf32_explicit_text(bytes, be > le)
 }
 
 ///|
@@ -155,17 +206,72 @@ fn utf32_explicit_text(bytes : Array[Int32], big_endian : Bool) -> String {
     } else {
       (b3 << 24) | (b2 << 16) | (b1 << 8) | b0
     }
-    if value < 0 || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF) {
+    if value < 0 || value > 0x10FFFF {
       builder.write_char('\u{FFFD}')
+    } else if value <= 0xFFFF {
+      write_js_code_unit(builder, value)
     } else {
       builder.write_char(Int32::unsafe_to_char(value))
     }
     index += 4
   }
-  if index < bytes.length() {
-    builder.write_char('\u{FFFD}')
-  }
+  // Like iconv-lite Utf32Decoder.end, drop any trailing incomplete unit.
   builder.to_string()
+}
+
+///|
+// iconv-lite 0.6.3 InternalDecoderCesu8, retaining the legacy overlong NUL
+// and raw UTF-16 units as well as its observable truncated-tail "0�" result.
+fn cesu8_text(bytes : Array[Int32]) -> String {
+  let out = StringBuilder(capacity=bytes.length())
+  let mut acc = 0
+  let mut pending = 0
+  let mut sequence_bytes = 0
+  for raw in bytes {
+    let b = raw & 0xFF
+    if (b & 0xC0) != 0x80 {
+      if pending > 0 {
+        out.write_char('\u{FFFD}')
+        pending = 0
+      }
+      if b < 0x80 {
+        write_js_code_unit(out, b)
+      } else if b < 0xE0 {
+        acc = b & 0x1F
+        pending = 1
+        sequence_bytes = 1
+      } else if b < 0xF0 {
+        acc = b & 0x0F
+        pending = 2
+        sequence_bytes = 1
+      } else {
+        out.write_char('\u{FFFD}')
+      }
+    } else if pending > 0 {
+      acc = (acc << 6) | (b & 0x3F)
+      pending -= 1
+      sequence_bytes += 1
+      if pending == 0 {
+        if (sequence_bytes == 2 && acc < 0x80 && acc > 0) ||
+          (sequence_bytes == 3 && acc < 0x800) {
+          out.write_char('\u{FFFD}')
+        } else {
+          write_js_code_unit(out, acc)
+        }
+      }
+    } else {
+      out.write_char('\u{FFFD}')
+    }
+  }
+  if pending > 0 {
+    out.write_string("0\u{FFFD}")
+  }
+  let result = out.to_string()
+  if result.get(0) == Some(0xFEFF) {
+    result.unsafe_substring(start=1, end=result.length())
+  } else {
+    result
+  }
 }
 
 ///|
@@ -205,6 +311,10 @@ pub fn decode_response_bytes(bytes : Array[Int32], charset : String?) -> String 
     None => ()
   }
   match label {
+    "ISO-8859-1" => return latin1_text(bytes)
+    "UTF-16LE" => return utf16_explicit_text(bytes, false)
+    "UTF-16BE" => return utf16_explicit_text(bytes, true)
+    "CESU-8" => return cesu8_text(bytes)
     "UTF-32" => return utf32_auto_text(bytes)
     "UTF-32LE" => return utf32_explicit_text(bytes, false)
     "UTF-32BE" => return utf32_explicit_text(bytes, true)
@@ -258,6 +368,8 @@ fn normalize_charset_label(text : String) -> String {
     "1258" | "cp1258" | "win1258" | "windows-1258" => "windows1258"
     "latin1" | "latin-1" | "iso-8859-1" | "iso8859-1" | "28591" => "ISO-8859-1"
     "ascii" | "us-ascii" | "us_ascii" => "US-ASCII"
+    "cesu8" | "cesu-8" => "CESU-8"
+    "binary" => "ISO-8859-1"
     "base64" => "BASE64"
     "hex" => "HEX"
     "20866" | "koi8-r" | "koi8r" => "koi8r"

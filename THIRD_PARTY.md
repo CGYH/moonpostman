@@ -65,7 +65,10 @@ The generated table source is `src/internal_encoding/gen_iconv_sbcs.mbt`;
 iconv-lite's MIT license is reproduced in `LICENSE-iconv-lite` in that
 directory. All 413 audited decoder keys are reachable through the vendored core,
 generated tables and alias/special-label handling; the R2/R3 four-target
-consumers exercise real headers and the decoder table boundary.
+consumers exercise real headers and the decoder table boundary. The response
+UTF-16/32 and CESU-8 decoder adaptation follows iconv-lite 0.6.3 (MIT,
+`LICENSE-iconv-lite`); the independent R2 differential harness and current
+multibyte discrepancies are documented in `docs/t4-r2-differential.md`.
 
 ## MIME and file-signature data
 
