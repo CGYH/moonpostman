@@ -274,32 +274,156 @@ pub fn UrlMatchPattern::test_path(
 
 ///|
 fn glob_matches(pattern : String, text : String) -> Bool {
+  // Stars separate fixed-width segments; match each interior segment at
+  // its earliest occurrence, leaving the greatest suffix for the rest.
+  // Anchor the first and last segments before searching the interior.
   let pn = pattern.length()
   let tn = text.length()
-  let previous : Array[Bool] = Array::make(tn + 1, false)
-  previous[0] = true
-  let mut pi = 0
-  while pi < pn {
-    let star = pattern.get(pi) == Some(0x2A)
-    let current : Array[Bool] = Array::make(tn + 1, false)
-    if star {
-      current[0] = previous[0]
-      for ti in 1..<=tn {
-        current[ti] = previous[ti] || current[ti - 1]
-      }
-    } else {
-      for ti in 1..<=tn {
-        let unit = text.get(ti - 1)
-        current[ti] = previous[ti - 1] &&
-          (pattern.get(pi) == Some(0x3F) || pattern.get(pi) == unit)
-      }
+  let mut prefix = 0
+  while prefix < pn && pattern.get(prefix) != Some(0x2A) {
+    if prefix >= tn || !glob_unit_matches(pattern, prefix, text, prefix) {
+      return false
     }
-    for ti in 0..<=tn {
-      previous[ti] = current[ti]
-    }
-    pi += 1
+    prefix += 1
   }
-  previous[tn]
+  if prefix == pn {
+    return prefix == tn
+  }
+  let mut end_pattern = pn
+  let mut end_text = tn
+  while end_pattern > prefix && pattern.get(end_pattern - 1) != Some(0x2A) {
+    if end_text <= prefix ||
+      !glob_unit_matches(pattern, end_pattern - 1, text, end_text - 1) {
+      return false
+    }
+    end_pattern -= 1
+    end_text -= 1
+  }
+  let mut pi = prefix
+  let mut ti = prefix
+  while pi < end_pattern {
+    if pattern.get(pi) == Some(0x2A) {
+      pi += 1
+      continue
+    }
+    let begin = pi
+    let mut has_question = false
+    while pi < end_pattern && pattern.get(pi) != Some(0x2A) {
+      if pattern.get(pi) == Some(0x3F) {
+        has_question = true
+      }
+      pi += 1
+    }
+    let found = if has_question {
+      glob_find_question(pattern, begin, pi, text, ti, end_text)
+    } else {
+      glob_find_literal(pattern, begin, pi, text, ti, end_text)
+    }
+    match found {
+      Some(next) => ti = next
+      None => return false
+    }
+  }
+  true
+}
+
+///|
+fn glob_unit_matches(
+  pattern : String,
+  pi : Int32,
+  text : String,
+  ti : Int32,
+) -> Bool {
+  pattern.get(pi) == Some(0x3F) || pattern.get(pi) == text.get(ti)
+}
+
+///|
+// KMP searches the literal segment in linear time, even on repeated prefixes.
+fn glob_find_literal(
+  pattern : String,
+  begin : Int32,
+  end : Int32,
+  text : String,
+  from : Int32,
+  limit : Int32,
+) -> Int32? {
+  let len = end - begin
+  if len > limit - from {
+    return None
+  }
+  let fallback : Array[Int32] = Array::make(len, 0)
+  let mut matched = 0
+  for i in 1..<len {
+    while matched > 0 && pattern.get(begin + i) != pattern.get(begin + matched) {
+      matched = fallback[matched - 1]
+    }
+    if pattern.get(begin + i) == pattern.get(begin + matched) {
+      matched += 1
+    }
+    fallback[i] = matched
+  }
+  matched = 0
+  for i in from..<limit {
+    while matched > 0 && text.get(i) != pattern.get(begin + matched) {
+      matched = fallback[matched - 1]
+    }
+    if text.get(i) == pattern.get(begin + matched) {
+      matched += 1
+    }
+    if matched == len {
+      return Some(i + 1)
+    }
+  }
+  None
+}
+
+///|
+// Shift-And for segments containing '?'. Sparse per-word character masks
+// preserve UTF-16 code-unit semantics without allocating alphabet × length.
+fn glob_find_question(
+  pattern : String,
+  begin : Int32,
+  end : Int32,
+  text : String,
+  from : Int32,
+  limit : Int32,
+) -> Int32? {
+  let len = end - begin
+  if len > limit - from {
+    return None
+  }
+  let words = (len - 1) / 64 + 1
+  let masks : Array[Map[UInt16, UInt64]] = Array(capacity=words)
+  let any : Array[UInt64] = Array::make(words, 0UL)
+  let state : Array[UInt64] = Array::make(words, 0UL)
+  for _ in 0..<words {
+    masks.push(Map([]))
+  }
+  for i in 0..<len {
+    let ch = pattern.get(begin + i).unwrap()
+    let word = i / 64
+    let bit = 1UL << (i % 64)
+    if ch == 0x3F {
+      any[word] = any[word] | bit
+    } else {
+      masks[word].set(ch, masks[word].get(ch).unwrap_or(0UL) | bit)
+    }
+  }
+  let final_bit = 1UL << ((len - 1) % 64)
+  for i in from..<limit {
+    let ch = text.get(i).unwrap()
+    let mut carry = 1UL
+    for word in 0..<words {
+      let old = state[word]
+      state[word] = ((old << 1) | carry) &
+        (any[word] | masks[word].get(ch).unwrap_or(0UL))
+      carry = old >> 63
+    }
+    if (state[words - 1] & final_bit) != 0UL {
+      return Some(i + 1)
+    }
+  }
+  None
 }
 
 ///|

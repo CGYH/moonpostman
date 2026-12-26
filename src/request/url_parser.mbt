@@ -218,13 +218,13 @@ fn parse_url_text(text : String) -> UrlParts {
     None
   }
   let variables = if path_field.present() {
-    let keys : Array[String] = []
+    let keys : Map[String, Bool] = Map([])
     let definitions : Array[Json] = []
     for segment in path_field.value {
       match parse_path_variable(segment) {
         Some(key) =>
           if !keys.contains(key) {
-            keys.push(key)
+            keys.set(key, true)
             definitions.push(Json::object({ "key": Json::string(key) }))
           }
         None => ()
@@ -326,18 +326,33 @@ fn restore_url_segment(
   if text.length() == 0 {
     return text
   }
+  // Replacements are sorted by normalized offset. Start at the first
+  // possible match instead of rescanning all preceding URL variables.
+  let mut lower = 0
+  let mut upper = replacements.length()
+  while lower < upper {
+    let mid = lower + (upper - lower) / 2
+    if replacements[mid].normalized_index < begin {
+      lower = mid + 1
+    } else {
+      upper = mid
+    }
+  }
+  if lower == replacements.length() ||
+    replacements[lower].normalized_index >= end {
+    return text
+  }
   let builder = StringBuilder(capacity=text.length())
   let mut pointer = 0
-  for replacement in replacements {
+  for i in lower..<replacements.length() {
+    let replacement = replacements[i]
     if replacement.normalized_index >= end {
       break
     }
-    if replacement.normalized_index >= begin {
-      let index = replacement.normalized_index - begin
-      builder.write_string(text[pointer:index].to_owned())
-      builder.write_string(replacement.value)
-      pointer = index + 1
-    }
+    let index = replacement.normalized_index - begin
+    builder.write_string(text[pointer:index].to_owned())
+    builder.write_string(replacement.value)
+    pointer = index + 1
   }
   builder.write_string(text[pointer:].to_owned())
   builder.to_string()
