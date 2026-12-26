@@ -3,6 +3,7 @@ pub struct Certificate {
   property : @property.Property
   mut matches_value : UrlMatchPatternList?
   mut matches_null : Bool
+  priv mut source_presence : (Bool, Bool, Bool)
   mut key_value : Json?
   mut cert_value : Json?
   mut pfx_value : Json?
@@ -18,6 +19,7 @@ pub fn Certificate::new(
     property: @property.Property::new(Some(definition)),
     matches_value: None,
     matches_null: false,
+    source_presence: (false, false, false),
     key_value: None,
     cert_value: None,
     pfx_value: None,
@@ -67,6 +69,11 @@ pub fn Certificate::update(self : Certificate, definition : Json) -> Unit {
         }
         _ => ()
       }
+      self.source_presence = (
+        members.contains("key"),
+        members.contains("cert"),
+        members.contains("pfx"),
+      )
       self.key_value = Some(object_source(members.get("key")))
       self.cert_value = Some(object_source(members.get("cert")))
       self.pfx_value = Some(object_source(members.get("pfx")))
@@ -141,6 +148,26 @@ pub fn Certificate::to_json(self : Certificate) -> Json {
     None => ()
   }
   Json::object(fields)
+}
+
+///|
+/// Old release projection omits absent sources while retaining explicit empty
+/// sources and applying the same certificate-material redaction.
+pub fn Certificate::to_legacy_json(self : Certificate) -> Json {
+  let value = self.to_json()
+  if value is Json::Object(fields) {
+    let (key, cert, pfx) = self.source_presence
+    if !key {
+      fields.remove("key")
+    }
+    if !cert {
+      fields.remove("cert")
+    }
+    if !pfx {
+      fields.remove("pfx")
+    }
+  }
+  value
 }
 
 ///|

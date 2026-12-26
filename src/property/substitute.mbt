@@ -114,6 +114,16 @@ pub fn replace_substitutions(
 }
 
 ///|
+/// Resolve only explicitly supplied sources; built-in dynamic generators are
+/// not consulted. This supports callers preparing literal templates offline.
+pub fn replace_substitutions_without_dynamics(
+  text : String,
+  sources : Array[&VariableSource],
+) -> String {
+  replace_substitutions_with_sources(text, sources)
+}
+
+///|
 fn replace_substitutions_with_sources(
   text : String,
   sources : Array[&VariableSource],

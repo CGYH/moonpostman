@@ -177,6 +177,7 @@ pub fn VariableList::replace(
   text : String,
   overrides? : Array[&@property.VariableSource],
   dynamics? : @property.DynamicVariables,
+  preserve_dynamic~ : Bool = false,
 ) -> String {
   let sources : Array[&@property.VariableSource] = [self]
   match overrides {
@@ -186,7 +187,11 @@ pub fn VariableList::replace(
       }
     None => ()
   }
-  @property.replace_substitutions(text, sources, dynamics?)
+  if preserve_dynamic {
+    @property.replace_substitutions_without_dynamics(text, sources)
+  } else {
+    @property.replace_substitutions(text, sources, dynamics?)
+  }
 }
 
 ///|

@@ -218,9 +218,17 @@ pub fn Header::parse_single(text : String) -> Map[String, Json] {
 }
 
 ///|
-pub fn Header::parse(text : String) -> Array[Json] {
+pub fn Header::parse(
+  text : String,
+  legacy_unfold~ : Bool = false,
+) -> Array[Json] {
+  let source = if legacy_unfold {
+    text.replace_all(old="\r\n ", new=" ").replace_all(old="\r\n\t", new="\t")
+  } else {
+    text
+  }
   let result : Array[Json] = []
-  for line in text.split("\n") {
+  for line in source.split("\n") {
     let owned = line.to_owned()
     let colon = owned.find(":").unwrap_or(-1)
     if colon <= 0 {

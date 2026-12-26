@@ -6,6 +6,7 @@ pub struct RequestBody {
   mut raw_null : Bool
   mut document_raw_value : Json?
   mut graphql_provided : Bool
+  priv mut legacy_urlencoded_absent : Bool
   mut urlencoded_value : @property.PropertyList[QueryParam]?
   mut formdata_value : @property.PropertyList[FormParam]?
   mut file_value : Json?
@@ -23,6 +24,7 @@ pub fn RequestBody::new(definition : Json) -> RequestBody {
     raw_null: false,
     document_raw_value: None,
     graphql_provided: false,
+    legacy_urlencoded_absent: false,
     urlencoded_value: None,
     formdata_value: None,
     file_value: None,
@@ -95,6 +97,11 @@ pub fn RequestBody::update(self : RequestBody, definition : Json) -> Unit {
             Some(value)
           }
         None => if mode == "raw" { Some(Json::string("")) } else { None }
+      }
+      self.legacy_urlencoded_absent = match members.get("urlencoded") {
+        Some(Json::String(text)) => text.length() == 0
+        None | Some(Json::Null) | Some(Json::Array(_)) => false
+        Some(value) => !@property.json_truthy(value)
       }
       match members.get("urlencoded") {
         Some(Json::String(text)) =>
@@ -281,8 +288,16 @@ pub fn RequestBody::raw(self : RequestBody) -> Json? {
 ///|
 pub fn RequestBody::urlencoded(
   self : RequestBody,
+  legacy_empty_absent~ : Bool = false,
 ) -> @property.PropertyList[QueryParam]? {
-  self.urlencoded_value
+  if legacy_empty_absent &&
+    self.legacy_urlencoded_absent &&
+    self.urlencoded_value is Some(list) &&
+    list.count() == 0 {
+    None
+  } else {
+    self.urlencoded_value
+  }
 }
 
 ///|

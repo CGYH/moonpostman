@@ -112,8 +112,15 @@ pub fn Script::script_type(self : Script) -> String? {
 }
 
 ///|
-pub fn Script::exec(self : Script) -> Array[String]? {
-  self.exec_lines
+pub fn Script::exec(
+  self : Script,
+  legacy_src_wins~ : Bool = false,
+) -> Array[String]? {
+  if legacy_src_wins && self.source_url is Some(_) {
+    None
+  } else {
+    self.exec_lines
+  }
 }
 
 ///|
@@ -152,7 +159,10 @@ fn join_script_lines(lines : Array[String]) -> String {
 }
 
 ///|
-pub fn Script::is_empty(self : Script) -> Bool {
+pub fn Script::is_empty(self : Script, legacy_src_wins~ : Bool = false) -> Bool {
+  if legacy_src_wins && self.source_url is Some(_) {
+    return true
+  }
   match self.to_source() {
     Some(source) => source.trim().length() == 0
     None => true
