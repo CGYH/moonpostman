@@ -18,25 +18,37 @@ pub fn DynamicVariables::with_generators(
 
 ///|
 pub fn DynamicVariables::host() -> DynamicVariables {
+  // Some backends (notably wasm-gc) have no entropy callback. Seed a separate
+  // non-cryptographic stream per instance; advance it even within one clock tick.
+  let fallback = [(@env.now() << 32) ^ next_uid().to_uint64()]
   {
     clock_millis: fn() { @env.now().reinterpret_as_int64() },
-    random_unit: fn() { host_random_unit() },
+    random_unit: fn() { host_random_unit(fallback) },
     uuid_generator: fn() { random_uuid() },
   }
 }
 
 ///|
-fn host_random_unit() -> Double {
-  match @env.rand(8) {
+fn host_random_unit(fallback : Array[UInt64]) -> Double {
+  let value = match @env.rand(8) {
     Some(bytes) if bytes.length() >= 8 => {
       let mut value : UInt64 = 0
       for index in 0..<8 {
         value = (value << 8) | bytes[index].to_int().to_uint64()
       }
-      value.to_double() / 18446744073709551616.0
+      value
     }
-    _ => (@env.now() % 1001).to_double() / 1001.0
+    _ => {
+      // SplitMix64 advances a 64-bit state without requiring new wall-clock ticks.
+      fallback[0] = fallback[0] + 0x9e3779b97f4a7c15UL
+      let z = fallback[0]
+      let z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9UL
+      let z = (z ^ (z >> 27)) * 0x94d049bb133111ebUL
+      z ^ (z >> 31)
+    }
   }
+  // Keep 53 bits so floating-point rounding can never produce exactly 1.0.
+  (value >> 11).to_double() / 9007199254740992.0
 }
 
 ///|

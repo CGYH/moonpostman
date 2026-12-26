@@ -1704,3 +1704,16 @@ test "V2 all pinned English name and country entries are reachable and city emai
     assert_true(values.length() >= 60, msg=key)
   }
 }
+
+///|
+test "V1 host randomInt progresses even within the same clock tick" {
+  let dynamic = @property.DynamicVariables::host()
+  let values : Map[String, Bool] = Map([])
+  for _ in 0..<128 {
+    values.set(dynamic.lookup("$randomInt").unwrap(), true)
+  }
+  assert_true(
+    values.length() >= 64,
+    msg="host random source must not collapse to one value per millisecond",
+  )
+}
