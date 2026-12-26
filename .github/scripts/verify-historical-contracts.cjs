@@ -7,7 +7,7 @@ const body=new p.RequestBody({mode:'urlencoded',urlencoded:''});
 assert.equal(body.urlencoded.count(),0);
 const headers=p.Header.parse('X-Long: first\r\n second\r\n\tthird\r\n: no-key\r\nBad Key: value\r\nNoColon\r\nX-Empty:   \r\n');
 assert.equal(headers[0].value,'first');
-const cert=new p.Certificate({id:'c'}).toJSON();
+const cert=JSON.parse(JSON.stringify(new p.Certificate({id:'c'}).toJSON()));
 for(const k of ['key','cert','pfx'])assert.deepEqual(cert[k],{});
 const script=new p.Script({id:'s',exec:'old script'});
 script.update('new script');

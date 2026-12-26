@@ -157,6 +157,12 @@ omits them, but those generated IDs differ between separate construction runs.
 
 ## Scope and compatibility
 
+For six intentionally different historical assertions, see
+[historical compatibility replay](docs/t4-historical-compatibility.md).
+SDK defaults remain fixed-reference compatible; explicit options recover
+the older empty-list, folded-header, literal-dynamic, certificate-source
+and script-source behaviors.
+
 MoonPostman is a data model, not an execution engine. It intentionally does not
 provide:
 
