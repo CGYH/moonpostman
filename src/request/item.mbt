@@ -325,8 +325,8 @@ pub impl @property.PropertyOwner for Item with fn owner_lookup(self, key) {
 }
 
 ///|
-pub impl @property.PropertyOwner for Item with fn owner_variables(self) {
-  self.property.variables()
+pub impl @property.PropertyOwner for Item with fn owner_variables(_self) {
+  None
 }
 
 ///|

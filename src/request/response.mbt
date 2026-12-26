@@ -1738,8 +1738,8 @@ pub impl @property.PropertyOwner for Response with fn owner_lookup(self, key) {
 }
 
 ///|
-pub impl @property.PropertyOwner for Response with fn owner_variables(self) {
-  self.property.variables()
+pub impl @property.PropertyOwner for Response with fn owner_variables(_self) {
+  None
 }
 
 ///|

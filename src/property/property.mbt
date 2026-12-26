@@ -485,10 +485,14 @@ pub fn to_object_resolved_json(
 ) -> Json raise PropertyError {
   let reference = match reference_input {
     Json::Object(members) => {
-      if members.get("variable") is Some(Json::Array(_)) {
-        members.remove("variable")
-      }
-      Json::object(members)
+      // Never remove the caller's own variable definitions from its map.
+      let fields : Map[String, Json] = Map([])
+      members.each(fn(key, value) {
+        if !(key == "variable" && value is Json::Array(_)) {
+          fields.set(key, value)
+        }
+      })
+      Json::object(fields)
     }
     other => other
   }

@@ -9,6 +9,7 @@ pub struct RequestSize {
 ///|
 pub struct Request {
   property : @property.Property
+  priv mut sdk_parent_explicit : Bool
   url_value : Url
   mut method_value : String
   mut headers_value : HeaderList
@@ -40,6 +41,7 @@ pub fn Request::new(definition : Json) -> Request {
   }
   let request = {
     property: @property.Property::new(Some(normalized)),
+    sdk_parent_explicit: false,
     url_value: Url::new(Json::object({})),
     method_value: initial_method,
     headers_value: HeaderList::new(),
@@ -458,6 +460,7 @@ pub fn Request::set_parent(
   parent : &@property.PropertyOwner,
 ) -> Unit {
   self.property.set_parent(parent)
+  self.sdk_parent_explicit = true
 }
 
 ///|
@@ -620,8 +623,8 @@ pub impl @property.PropertyOwner for Request with fn owner_lookup(self, key) {
 }
 
 ///|
-pub impl @property.PropertyOwner for Request with fn owner_variables(self) {
-  self.property.variables()
+pub impl @property.PropertyOwner for Request with fn owner_variables(_self) {
+  None
 }
 
 ///|

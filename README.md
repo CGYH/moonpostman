@@ -139,6 +139,10 @@ omits them, but those generated IDs differ between separate construction runs.
   upstream root/info layout. Version supports all semver safe integers; use
   `major_int64`, `minor_int64`, or `patch_int64` when a component exceeds
   Int32 (the legacy getter returns None rather than wrapping).
+- For upstream-compatible variable resolution of Collection, ItemGroup,
+  Item, Request and Response, use `to_sdk_object_resolved`. It resolves the
+  live SDK view, including the upstream behavior of an unparented Request;
+  `to_object_resolved` retains the legacy model view and parent linkage.
 - `Response::to_sdk_json` is the strict fixed-SDK projection: it omits unknown
   model extensions, nests underscore metadata under `_`, and never emits
   `_details`. `Response::to_json` keeps the pre-existing extension-retaining

@@ -3000,3 +3000,25 @@ test "V1 and V2 injected upper and lower units stay within domains" {
     ),
   )
 }
+
+///|
+test "V6 shared resolution does not remove a caller-owned variable array" {
+  let owner = @property.Property::empty()
+  owner.set_variables(
+    @property.VariableSnapshot::from_pairs([("x", Json::string("v"))]),
+  )
+  let original = Json::object({
+    "variable": Json::array([]),
+    "name": Json::string("{{x}}"),
+  })
+  let resolved = @property.to_object_resolved_json(original, owner)
+  assert_eq(
+    @property.json_object_get(resolved, "name"),
+    Some(Json::string("v")),
+  )
+  assert_eq(@property.json_object_get(resolved, "variable"), None)
+  assert_eq(
+    @property.json_object_get(original, "variable"),
+    Some(Json::array([])),
+  )
+}
