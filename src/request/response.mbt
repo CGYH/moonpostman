@@ -1009,11 +1009,7 @@ pub fn Response::content_info(self : Response) -> ResponseContentInfo {
   let raw_type = self.headers_value.get("Content-Type")
   let detected = match raw_type {
     Some(value) if value.trim().length() > 0 => detect_mime(value)
-    _ =>
-      match response_stream_bytes(self.stream_state) {
-        Some(bytes) => sniff_bytes(bytes)
-        None => detect_mime("text/plain")
-      }
+    _ => sniff_response_stream(self.stream_state)
   }
   let file_name = disposition_file_name(
     self.headers_value.get("Content-Disposition"),
@@ -1168,11 +1164,34 @@ fn response_charset_parameter(pieces : Array[StringView]) -> String? {
 }
 
 ///|
-fn sniff_bytes(
-  bytes : Array[Int32],
+fn sniff_response_stream(
+  stream : ResponseStreamState?,
+) -> (String?, String?, String?, String?, String?) {
+  // file-type 3.9.0 accepts numeric indexed values with length > 1.
+  // A raw ArrayBuffer has byteLength but does not have length or indices.
+  match stream {
+    Some(StreamBuffer(bytes)) if bytes.length() > 1 =>
+      sniff_indexed(fn(offset) {
+        bytes
+        .get(offset)
+        .map(fn(byte) { Json::number((byte & 0xFF).to_double()) })
+      })
+    Some(StreamJson(Json::Array(values))) if values.length() > 1 =>
+      sniff_indexed(fn(offset) { values.get(offset) })
+    Some(StreamJson(Json::Object(fields))) if @variable.js_number(
+        @variable.json_to_value(fields.get("length")),
+      ) >
+      1.0 => sniff_indexed(fn(offset) { fields.get(offset.to_string()) })
+    _ => detect_mime("text/plain")
+  }
+}
+
+///|
+fn sniff_indexed(
+  get : (Int32) -> Json?,
 ) -> (String?, String?, String?, String?, String?) {
   for rule in sniff_rules() {
-    if sniff_rule_matches(rule, bytes) {
+    if sniff_rule_matches(rule, get) {
       let (charset, source, _extension, format, mime_type) = detect_mime(
         rule.mime,
       )
@@ -1183,13 +1202,45 @@ fn sniff_bytes(
 }
 
 ///|
-fn sniff_rule_matches(rule : SniffRule, bytes : Array[Int32]) -> Bool {
+// Unlike the other predicates, MPEG checks toString(16)[0] == "b".
+// For normal bytes that includes 0x0b as well as 0xb0..0xbf.
+fn sniff_mpeg_marker(value : Json?) -> Bool {
+  match value {
+    Some(Json::Number(raw, ..)) => {
+      let mut number = raw
+      if number < 1.0 || number != number || number == 1.0 / 0.0 {
+        return false
+      }
+      while number >= 16.0 {
+        number /= 16.0
+      }
+      number >= 11.0 && number < 12.0
+    }
+    Some(Json::String(text)) => text.has_prefix("b")
+    Some(Json::Array(items)) =>
+      @variable.js_string(Json::array(items)).has_prefix("b")
+    _ => false
+  }
+}
+
+///|
+fn sniff_rule_matches(rule : SniffRule, get : (Int32) -> Json?) -> Bool {
   for alternative in rule.alternatives {
     let mut matches = true
     for condition in alternative {
-      if condition.offset < 0 ||
-        condition.offset >= bytes.length() ||
-        !condition.values.contains(bytes[condition.offset] & 0xFF) {
+      let value = get(condition.offset)
+      let matched = if rule.ext == "mpg" && condition.offset == 3 {
+        sniff_mpeg_marker(value)
+      } else {
+        // JavaScript strict equality: raw numeric strings, fractional
+        // numbers, missing slots, and out-of-range values never wrap.
+        match value {
+          Some(Json::Number(number, ..)) =>
+            condition.values.any(fn(expected) { expected.to_double() == number })
+          _ => false
+        }
+      }
+      if !matched {
         matches = false
         break
       }
