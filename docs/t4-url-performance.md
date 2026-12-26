@@ -32,7 +32,8 @@ postman-collection 5.3.1, commit 42072b6c56ea9dc1c13406e974673151e8daa0b5.
   only the first '*' to '.*', so e.g. '/a**b' throws and '/*a*b'
   matches '/xyzb' in JS but not the MoonBit glob. This known prior
   divergence is not claimed repaired by the performance change; strict
-  SDK pattern semantics require a separate compatibility decision.
+  SDK pattern semantics are now available in the additive
+  [strict SDK view](t4-sdk-url-pattern.md).
 
 Validation: MoonBit 0.1.20261218 / moonc 1.0.0-rc3+59b6157b9:
 420/420 strict tests, build and collection example on each of js, native,

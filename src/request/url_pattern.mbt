@@ -88,7 +88,7 @@ pub fn UrlMatchPattern::create_match_pattern(self : UrlMatchPattern) -> Json? {
 }
 
 ///|
-fn parse_match_parts(pattern : String) -> MatchParts? {
+fn parse_match_parts(pattern : String, sdk~ : Bool = false) -> MatchParts? {
   if pattern == URL_MATCH_ALL {
     return None
   }
@@ -105,20 +105,24 @@ fn parse_match_parts(pattern : String) -> MatchParts? {
           let authority = remainder[:path_index].to_owned()
           let path = remainder[path_index:].to_owned()
           let protocols : Array[String] = []
-          for protocol in protocol_text.split("+") {
+          for i, protocol in protocol_text.split("+").to_array() {
             let name = protocol.to_owned()
-            if !is_allowed_protocol(name) || protocols.contains(name) {
-              continue
+            if !is_allowed_protocol(name) || (sdk && i > 0 && name == "*") {
+              return None
             }
-            protocols.push(name)
-          }
-          if protocols.length() != protocol_text.split("+").to_array().length() {
-            return None
+            if protocols.contains(name) {
+              if !sdk {
+                return None
+              }
+            } else {
+              protocols.push(name)
+            }
           }
           let host_port = split_pattern_port(authority)
           let host = host_port.0
           let port = host_port.1
-          if !valid_pattern_host(host) {
+          if !valid_pattern_host(host) ||
+            (sdk && (host.contains(":") || sdk_path_line_terminator(path))) {
             return None
           }
           match port {

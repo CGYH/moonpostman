@@ -1,0 +1,5 @@
+target,patterns,pathInputs,urlPatterns,urlInputs,total,syntaxErrors,legacyDifferences,strictDifferences
+js,1378,131,21,20,180938,33163,38190,0
+native,1378,131,21,20,180938,33163,38190,0
+wasm,1378,131,21,20,180938,33163,38190,0
+wasm-gc,1378,131,21,20,180938,33163,38190,0

@@ -17,7 +17,7 @@ object-model scope, not an execution or transport engine.
 The table accounts for **static call sites**, including one environment-conditional `it`/`it.skip` site, not runtime test invocations.
 A declaration inside a JavaScript loop may generate several upstream runtime
 cases. One conditional call site may execute or be skipped by the environment. The MoonBit
-suite currently contains 425 test blocks, a different unit
+suite currently contains 431 test blocks, a different unit
 of measurement.
 
 ## Summary
@@ -109,6 +109,11 @@ source inventory, explicit evidence overlay, and separate API signature audit.
   overloads do not translate literally into statically typed MoonBit values.
 - Native `Buffer`, `Date`, regular-expression and function values are not
   claimed to be equivalent to byte arrays, JSON values or typed callbacks.
+- The existing full-glob API intentionally differs from the pinned SDK’s
+  first-star regex semantics. The additive strict SDK URL pattern view
+  has zero differences in 180,938 independently generated path/URL cases
+  per target, including syntax-error witnesses. The strict matcher uses a
+  non-backtracking automaton; see [SDK pattern audit](t4-sdk-url-pattern.md).
 - Original ReDoS cases that prescribe very large inputs or timing behavior are
   DIFFERENT when only a reduced-size linear-input test exists.
 - Unknown-field retention follows this package's explicit extension contract.
