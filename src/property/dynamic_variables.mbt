@@ -287,6 +287,64 @@ fn DynamicVariables::dynamic_faker_value(
       let cents = self.dynamic_integer(100001)
       Some((cents / 100).to_string() + "." + zero_pad_decimal(cents % 100, 2))
     }
+    "$randomLoremWords" => Some(self.dynamic_lorem_words(3, " "))
+    "$randomLoremSlug" => Some(self.dynamic_lorem_words(3, "-"))
+    "$randomLoremSentence" => Some(self.dynamic_lorem_sentence())
+    "$randomLoremSentences" => {
+      let count = self.dynamic_integer(5) + 2
+      Some(self.dynamic_lorem_sentences(count, " "))
+    }
+    "$randomLoremParagraph" => Some(self.dynamic_lorem_paragraph())
+    "$randomLoremParagraphs" => Some(self.dynamic_lorem_paragraphs())
+    "$randomLoremLines" => {
+      let count = self.dynamic_integer(5) + 1
+      Some(self.dynamic_lorem_sentences(count, "\n"))
+    }
+    "$randomLoremText" => Some(self.dynamic_lorem_text())
+    "$randomWord" => Some(self.dynamic_word())
+    "$randomWords" => {
+      let count = self.dynamic_integer(4) + 2
+      Some(self.dynamic_words(count))
+    }
+    "$randomMimeType" => Some(self.dynamic_pick(faker_locale_mime_type()))
+    "$randomFileType" => Some(self.dynamic_pick(faker_locale_file_type()))
+    "$randomFileExt" => Some(self.dynamic_pick(faker_locale_file_ext()))
+    "$randomCommonFileType" =>
+      Some(
+        self.dynamic_pick(["video", "audio", "image", "text", "application"]),
+      )
+    "$randomCommonFileExt" => Some(self.dynamic_common_file_ext())
+    "$randomFileName" => Some(self.dynamic_file_name(false))
+    "$randomCommonFileName" => Some(self.dynamic_file_name(true))
+    "$randomFilePath" => {
+      let dir = self.dynamic_faker_value("$randomDirectoryPath").unwrap()
+      Some(dir + "/" + self.dynamic_file_name(false))
+    }
+    "$randomStreetAddress" => {
+      let width = 5 - self.dynamic_integer(3)
+      let max = match width {
+        5 => 100000
+        4 => 10000
+        _ => 1000
+      }
+      Some(
+        zero_pad_decimal(self.dynamic_integer(max), width) +
+        " " +
+        self.dynamic_street_name(),
+      )
+    }
+    "$randomPhrase" => Some(self.dynamic_hacker_phrase())
+    "$randomPassword" => {
+      // Conditional uniform selection from the default JS \w pattern avoids
+      // unbounded rejection when an injected random source is constant.
+      let alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
+      let result = StringBuilder()
+      for _ in 0..<15 {
+        let index = self.dynamic_integer(63)
+        result.write_string(alphabet[index:index + 1].to_owned())
+      }
+      Some(result.to_string())
+    }
     "$randomImageDataUri" => Some(self.dynamic_image_data_uri())
     _ =>
       match dynamic_faker_samples(key) {
@@ -488,6 +546,165 @@ fn DynamicVariables::dynamic_domain_name(self : DynamicVariables) -> String {
   self.dynamic_domain_word() +
   "." +
   self.dynamic_pick(faker_locale_domain_suffix())
+}
+
+///|
+fn DynamicVariables::dynamic_lorem_words(
+  self : DynamicVariables,
+  count : Int32,
+  separator : String,
+) -> String {
+  let words : Array[String] = []
+  let source = faker_locale_lorem_word()
+  for _ in 0..<count {
+    words.push(self.dynamic_pick(source))
+  }
+  words.join(separator)
+}
+
+///|
+fn DynamicVariables::dynamic_lorem_sentence(self : DynamicVariables) -> String {
+  let count = self.dynamic_integer(8) + 3
+  let sentence = self.dynamic_lorem_words(count, " ")
+  sentence[0:1].to_owned().to_upper() + sentence[1:].to_owned() + "."
+}
+
+///|
+fn DynamicVariables::dynamic_lorem_sentences(
+  self : DynamicVariables,
+  count : Int32,
+  separator : String,
+) -> String {
+  let sentences : Array[String] = []
+  for _ in 0..<count {
+    sentences.push(self.dynamic_lorem_sentence())
+  }
+  sentences.join(separator)
+}
+
+///|
+fn DynamicVariables::dynamic_lorem_paragraph(self : DynamicVariables) -> String {
+  let count = self.dynamic_integer(4) + 3
+  self.dynamic_lorem_sentences(count, " ")
+}
+
+///|
+fn DynamicVariables::dynamic_lorem_paragraphs(
+  self : DynamicVariables,
+) -> String {
+  let paragraphs : Array[String] = []
+  for _ in 0..<3 {
+    paragraphs.push(self.dynamic_lorem_paragraph())
+  }
+  paragraphs.join("\n \r")
+}
+
+///|
+fn DynamicVariables::dynamic_lorem_text(self : DynamicVariables) -> String {
+  let keys = [
+    "$randomLoremWord", "$randomLoremWords", "$randomLoremSentence", "$randomLoremSentences",
+    "$randomLoremParagraph", "$randomLoremParagraphs", "$randomLoremLines",
+  ]
+  self.dynamic_faker_value(self.dynamic_pick(keys)).unwrap()
+}
+
+///|
+fn DynamicVariables::dynamic_word(self : DynamicVariables) -> String {
+  let keys = [
+    "$randomDepartment", "$randomProductName", "$randomProductAdjective", "$randomProductMaterial",
+    "$randomProduct", "$randomColor", "$randomCatchPhraseAdjective", "$randomCatchPhraseDescriptor",
+    "$randomCatchPhraseNoun", "$randomBsAdjective", "$randomBsBuzz", "$randomBsNoun",
+    "streetSuffix", "county", "$randomCountry", "state", "$randomBankAccountName",
+    "$randomTransactionType", "$randomCurrencyName", "$randomNoun", "$randomVerb",
+    "$randomAdjective", "$randomIngverb", "$randomAbbreviation", "$randomJobDescriptor",
+    "$randomJobArea", "$randomJobType",
+  ]
+  let key = self.dynamic_pick(keys)
+  let text = match key {
+    "streetSuffix" => self.dynamic_pick(faker_locale_street_suffix())
+    "county" => self.dynamic_pick(faker_locale_county())
+    "state" => self.dynamic_pick(faker_locale_state())
+    _ => self.dynamic_faker_value(key).unwrap()
+  }
+  let parts = text.split(" ").to_array()
+  parts[self.dynamic_integer(parts.length())].to_owned()
+}
+
+///|
+fn DynamicVariables::dynamic_words(
+  self : DynamicVariables,
+  count : Int32,
+) -> String {
+  let words : Array[String] = []
+  for _ in 0..<count {
+    words.push(self.dynamic_word())
+  }
+  words.join(" ")
+}
+
+///|
+fn DynamicVariables::dynamic_common_file_ext(self : DynamicVariables) -> String {
+  let options = [
+    faker_locale_common_ext_0(),
+    faker_locale_common_ext_1(),
+    faker_locale_common_ext_2(),
+    faker_locale_common_ext_3(),
+    faker_locale_common_ext_4(),
+    faker_locale_common_ext_5(),
+    faker_locale_common_ext_6(),
+    faker_locale_common_ext_7(),
+    faker_locale_common_ext_8(),
+  ]
+  self.dynamic_pick(options[self.dynamic_integer(options.length())])
+}
+
+///|
+fn DynamicVariables::dynamic_file_name(
+  self : DynamicVariables,
+  common : Bool,
+) -> String {
+  let count = self.dynamic_integer(3) + 1
+  let words = self.dynamic_words(count).to_lower()
+  let filename = StringBuilder()
+  for ch in words {
+    if (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_' {
+      filename.write_char(ch)
+    } else {
+      filename.write_char('_')
+    }
+  }
+  let extension = if common {
+    self.dynamic_common_file_ext()
+  } else {
+    self.dynamic_pick(faker_locale_file_ext())
+  }
+  filename.to_string() + "." + extension
+}
+
+///|
+fn DynamicVariables::dynamic_hacker_phrase(self : DynamicVariables) -> String {
+  let mut text = self.dynamic_pick(faker_locale_hacker_phrase())
+  // Faker replaces each occurrence independently, with these field types in
+  // insertion order (helpers.mustache).
+  for
+    (marker, values) in [
+      ("{{abbreviation}}", faker_locale_abbreviation()),
+      ("{{adjective}}", faker_locale_adjective()),
+      ("{{ingverb}}", faker_locale_ingverb()),
+      ("{{noun}}", faker_locale_noun()),
+      ("{{verb}}", faker_locale_verb()),
+    ] {
+    let parts = text.split(marker).to_array()
+    let builder = StringBuilder()
+    for i, part in parts {
+      if i > 0 {
+        builder.write_string(self.dynamic_pick(values))
+      }
+      builder.write_string(part.to_owned())
+    }
+    text = builder.to_string()
+  }
+  text
 }
 
 ///|

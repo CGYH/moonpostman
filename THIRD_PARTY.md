@@ -110,6 +110,11 @@ corresponding default upstream generator branches. Company and product names,
 catch phrases, business slogans, account numbers, credit card masks, and prices
 are also composed from the source formats or full numeric ranges. Currency
 symbols select from non-empty source entries, retaining duplicate weights.
+Lorem text, random words, street addresses, hacker phrases, filenames, MIME
+types and file extensions use the full source tables, default composition
+branches and ordered MIME sets. Passwords draw uniformly from the default
+ASCII word-character alphabet (including underscore); this avoids unbounded
+rejection on a constant injected source.
 UUID, boolean, semver,
 locale, avatar and date keys also use injected sources. No JS runtime
 or Faker package is linked at runtime. Date text uses a UTC `GMT+0000`

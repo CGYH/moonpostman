@@ -1813,3 +1813,238 @@ test "V2 company commerce and financial compositions are generated" {
   )
   assert_eq(last.lookup("$randomBs"), Some("recontextualize rich blockchains"))
 }
+
+///|
+test "V2 upstream composite generator endpoint comparisons" {
+  let low = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.0 },
+    fn() { "unused" },
+  )
+  assert_eq(
+    low.lookup("$randomLoremWords"),
+    Some("alias alias alias"),
+    msg="$randomLoremWords",
+  )
+  assert_eq(
+    low.lookup("$randomLoremSentence"),
+    Some("Alias alias alias."),
+    msg="$randomLoremSentence",
+  )
+  assert_eq(
+    low.lookup("$randomLoremSlug"),
+    Some("alias-alias-alias"),
+    msg="$randomLoremSlug",
+  )
+  assert_eq(
+    low.lookup("$randomLoremSentences"),
+    Some("Alias alias alias. Alias alias alias."),
+    msg="$randomLoremSentences",
+  )
+  assert_eq(
+    low.lookup("$randomLoremParagraph"),
+    Some("Alias alias alias. Alias alias alias. Alias alias alias."),
+    msg="$randomLoremParagraph",
+  )
+  assert_eq(
+    low.lookup("$randomLoremParagraphs"),
+    Some(
+      "Alias alias alias. Alias alias alias. Alias alias alias.\n \rAlias alias alias. Alias alias alias. Alias alias alias.\n \rAlias alias alias. Alias alias alias. Alias alias alias.",
+    ),
+    msg="$randomLoremParagraphs",
+  )
+  assert_eq(
+    low.lookup("$randomLoremText"),
+    Some("alias"),
+    msg="$randomLoremText",
+  )
+  assert_eq(
+    low.lookup("$randomLoremLines"),
+    Some("Alias alias alias."),
+    msg="$randomLoremLines",
+  )
+  assert_eq(low.lookup("$randomWord"), Some("Books"), msg="$randomWord")
+  assert_eq(
+    low.lookup("$randomMimeType"),
+    Some("application/1d-interleaved-parityfec"),
+    msg="$randomMimeType",
+  )
+  assert_eq(
+    low.lookup("$randomFileType"),
+    Some("application"),
+    msg="$randomFileType",
+  )
+  assert_eq(low.lookup("$randomFileExt"), Some("ez"), msg="$randomFileExt")
+  assert_eq(
+    low.lookup("$randomCommonFileType"),
+    Some("video"),
+    msg="$randomCommonFileType",
+  )
+  assert_eq(
+    low.lookup("$randomCommonFileExt"),
+    Some("pdf"),
+    msg="$randomCommonFileExt",
+  )
+  assert_eq(
+    low.lookup("$randomFileName"),
+    Some("books.ez"),
+    msg="$randomFileName",
+  )
+  assert_eq(
+    low.lookup("$randomCommonFileName"),
+    Some("books.pdf"),
+    msg="$randomCommonFileName",
+  )
+  assert_eq(
+    low.lookup("$randomStreetAddress"),
+    Some("00000 Abbott Alley"),
+    msg="$randomStreetAddress",
+  )
+  assert_eq(
+    low.lookup("$randomPhrase"),
+    Some(
+      "If we back up the driver, we can get to the TCP driver through the auxiliary TCP driver!",
+    ),
+    msg="$randomPhrase",
+  )
+  assert_eq(low.lookup("$randomWords"), Some("Books Books"), msg="$randomWords")
+  assert_eq(
+    low.lookup("$randomFilePath"),
+    Some("/Applications/books.ez"),
+    msg="$randomFilePath",
+  )
+  let high = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.999999 },
+    fn() { "unused" },
+  )
+  assert_eq(
+    high.lookup("$randomLoremWords"),
+    Some("repellat repellat repellat"),
+    msg="$randomLoremWords",
+  )
+  assert_eq(
+    high.lookup("$randomLoremSentence"),
+    Some(
+      "Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.",
+    ),
+    msg="$randomLoremSentence",
+  )
+  assert_eq(
+    high.lookup("$randomLoremSlug"),
+    Some("repellat-repellat-repellat"),
+    msg="$randomLoremSlug",
+  )
+  assert_eq(
+    high.lookup("$randomLoremSentences"),
+    Some(
+      "Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.",
+    ),
+    msg="$randomLoremSentences",
+  )
+  assert_eq(
+    high.lookup("$randomLoremParagraph"),
+    Some(
+      "Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.",
+    ),
+    msg="$randomLoremParagraph",
+  )
+  assert_eq(
+    high.lookup("$randomLoremParagraphs"),
+    Some(
+      "Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\n \rRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\n \rRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat. Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.",
+    ),
+    msg="$randomLoremParagraphs",
+  )
+  assert_eq(
+    high.lookup("$randomLoremText"),
+    Some(
+      "Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\nRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\nRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\nRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\nRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.",
+    ),
+    msg="$randomLoremText",
+  )
+  assert_eq(
+    high.lookup("$randomLoremLines"),
+    Some(
+      "Repellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\nRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\nRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\nRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.\nRepellat repellat repellat repellat repellat repellat repellat repellat repellat repellat.",
+    ),
+    msg="$randomLoremLines",
+  )
+  assert_eq(high.lookup("$randomWord"), Some("Strategist"), msg="$randomWord")
+  assert_eq(
+    high.lookup("$randomMimeType"),
+    Some("x-shader/x-vertex"),
+    msg="$randomMimeType",
+  )
+  assert_eq(
+    high.lookup("$randomFileType"),
+    Some("x-shader"),
+    msg="$randomFileType",
+  )
+  assert_eq(high.lookup("$randomFileExt"), Some("ice"), msg="$randomFileExt")
+  assert_eq(
+    high.lookup("$randomCommonFileType"),
+    Some("application"),
+    msg="$randomCommonFileType",
+  )
+  assert_eq(
+    high.lookup("$randomCommonFileExt"),
+    Some("shtml"),
+    msg="$randomCommonFileExt",
+  )
+  assert_eq(
+    high.lookup("$randomFileName"),
+    Some("strategist_strategist_strategist.ice"),
+    msg="$randomFileName",
+  )
+  assert_eq(
+    high.lookup("$randomCommonFileName"),
+    Some("strategist_strategist_strategist.shtml"),
+    msg="$randomCommonFileName",
+  )
+  assert_eq(
+    high.lookup("$randomStreetAddress"),
+    Some("999 Zula Wells"),
+    msg="$randomStreetAddress",
+  )
+  assert_eq(
+    high.lookup("$randomPhrase"),
+    Some(
+      "I'll parse the mobile JBOD matrix, that should matrix the JBOD matrix!",
+    ),
+    msg="$randomPhrase",
+  )
+  assert_eq(
+    high.lookup("$randomWords"),
+    Some("Strategist Strategist Strategist Strategist Strategist"),
+    msg="$randomWords",
+  )
+  assert_eq(
+    high.lookup("$randomFilePath"),
+    Some("/var/yp/strategist_strategist_strategist.ice"),
+    msg="$randomFilePath",
+  )
+  assert_eq(low.lookup("$randomPassword"), Some("000000000000000"))
+  assert_eq(high.lookup("$randomPassword"), Some("zzzzzzzzzzzzzzz"))
+}
+
+///|
+test "V2 MIME and extension full pinned domains are reachable" {
+  for
+    (key, count) in [
+      ("$randomMimeType", 1860),
+      ("$randomFileType", 12),
+      ("$randomFileExt", 1043),
+    ] {
+    let values : Map[String, Bool] = Map([])
+    for i in 0..<count {
+      let source = @property.DynamicVariables::with_generators(
+        fn() { 0L },
+        fn() { (i.to_double() + 0.5) / count.to_double() },
+        fn() { "unused" },
+      )
+      values.set(source.lookup(key).unwrap(), true)
+    }
+    assert_eq(values.length(), count, msg=key)
+  }
+}

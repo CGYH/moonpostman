@@ -32,12 +32,23 @@ const mappings = {
   month: ["date","month","wide"],
   weekday: ["date","weekday","wide"],
   transaction_type: ["finance","transaction_type"],
-  lorem_word: ["lorem","words"]
+  lorem_word: ["lorem","words"],
+  hacker_phrase: ["hacker","phrase"],
+  county: ["address","county"],
+  state: ["address","state"]
 };
 // Retain source order and duplicates, which affect selection probabilities.
 let out = '// Generated from @faker-js/faker 5.5.3 English locale definitions.\n// MIT license: LICENSE-faker. Regenerate with .github/scripts/generate-faker-locale.cjs, then moon fmt.\n\n';
 const currency = Object.entries(defs.finance.currency);
+const mimeTypes = defs.system.mimeTypes;
+const mimeKeys = Object.keys(mimeTypes);
+const commonMimeTypes = ['application/pdf', 'audio/mpeg', 'audio/wav', 'image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/mpeg', 'text/html'];
 const derived = {
+  mime_type: mimeKeys,
+  file_type: [...new Set(mimeKeys.map(k=>k.split('/')[0]))],
+  file_ext: [...new Set(Object.values(mimeTypes).flatMap(v=>v.extensions || []))],
+  ...Object.fromEntries(commonMimeTypes.map((k,i)=>['common_ext_'+i, mimeTypes[k].extensions])),
+
   currency_code: currency.map(([,v])=>v.code),
   currency_name: currency.map(([k])=>k),
   currency_symbol: currency.map(([,v])=>v.symbol).filter(Boolean),
