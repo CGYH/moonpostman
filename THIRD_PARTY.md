@@ -122,7 +122,13 @@ notices preserved in src/property/LICENSE-user-agent.
 UUID, boolean, semver,
 locale, avatar and date keys also use injected sources. No JS runtime
 or Faker package is linked at runtime. Date text uses a UTC `GMT+0000`
-Date.toString shape because MoonBit core has no local-timezone API.
+Date.toString shape because MoonBit core has no local-timezone API. The three
+date generators use the original inclusive 1000ms minimum and 365-day or
+one-day maximum. The argument-less image data URI preserves the historical
+upstream SVG (undefined width/height, NaN coordinates, grey fill) while retaining
+the existing MoonPostman five-draw injector call count. Phone/city and avatar
+retain their established injected-source draw counts; equal random seeds do
+not imply the same internal random stream across the runtimes.
 
 ## Runtime dependencies
 

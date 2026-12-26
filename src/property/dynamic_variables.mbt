@@ -89,24 +89,27 @@ fn DynamicVariables::dynamic_faker_value(
     "$randomBoolean" =>
       Some(if (self.random_unit)() >= 0.5 { "true" } else { "false" })
     "$randomSemver" => {
-      let major = ((self.random_unit)() * 10.0).to_int()
-      let minor = ((self.random_unit)() * 10.0).to_int()
-      let patch = ((self.random_unit)() * 10.0).to_int()
+      let major = self.dynamic_integer(10)
+      let minor = self.dynamic_integer(10)
+      let patch = self.dynamic_integer(10)
       Some(
         major.to_string() + "." + minor.to_string() + "." + patch.to_string(),
       )
     }
     "$randomDatePast" => {
-      let span = (self.random_unit)() * 31536000000.0
-      Some(response_date_text((self.clock_millis)() - span.to_int64()))
+      let span = 1000L +
+        bounded_unit_index((self.random_unit)(), 31536000000L - 1000L + 1L)
+      Some(response_date_text((self.clock_millis)() - span))
     }
     "$randomDateFuture" => {
-      let span = (self.random_unit)() * 31536000000.0
-      Some(response_date_text((self.clock_millis)() + span.to_int64()))
+      let span = 1000L +
+        bounded_unit_index((self.random_unit)(), 31536000000L - 1000L + 1L)
+      Some(response_date_text((self.clock_millis)() + span))
     }
     "$randomDateRecent" => {
-      let span = (self.random_unit)() * 86400000.0
-      Some(response_date_text((self.clock_millis)() - span.to_int64()))
+      let span = 1000L +
+        bounded_unit_index((self.random_unit)(), 86400000L - 1000L + 1L)
+      Some(response_date_text((self.clock_millis)() - span))
     }
     "$randomLocale" => {
       let locales = dynamic_faker_locales()
@@ -116,14 +119,14 @@ fn DynamicVariables::dynamic_faker_value(
       let variant = (self.random_unit)()
       let number = (self.random_unit)()
       if variant < 0.5 {
-        let index = (number * 1250.0).to_int()
+        let index = bounded_unit_index(number, 1250L).to_int()
         Some(
           "https://cloudflare-ipfs.com/ipfs/Qmd3W5DuhgHirLHGVixi6V76LhCkZUz6pnFt5AJBiyvHye/avatar/" +
           index.to_string() +
           ".jpg",
         )
       } else {
-        let index = (number * 100000001.0).to_int()
+        let index = bounded_unit_index(number, 100000001L).to_int()
         Some("https://avatars.githubusercontent.com/u/" + index.to_string())
       }
     }
@@ -360,7 +363,7 @@ fn DynamicVariables::dynamic_faker_value(
 ///|
 /// Sample one of count integer outcomes, clamping an injected boundary value.
 fn bounded_unit_index(unit : Double, count : Int64) -> Int64 {
-  if unit <= 0.0 {
+  if unit <= 0.0 || unit != unit {
     0L
   } else if unit >= 1.0 {
     count - 1L
@@ -712,19 +715,14 @@ fn DynamicVariables::dynamic_hacker_phrase(self : DynamicVariables) -> String {
 
 ///|
 fn DynamicVariables::dynamic_image_data_uri(self : DynamicVariables) -> String {
-  let width = 100 + ((self.random_unit)() * 500.0).to_int()
-  let height = 100 + ((self.random_unit)() * 400.0).to_int()
-  let red = ((self.random_unit)() * 255.0).to_int()
-  let green = ((self.random_unit)() * 255.0).to_int()
-  let blue = ((self.random_unit)() * 255.0).to_int()
-  let color = "#" + hex_byte(red) + hex_byte(green) + hex_byte(blue)
-  "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22" +
-  width.to_string() +
-  "%22%20height%3D%22" +
-  height.to_string() +
-  "%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22" +
-  color.replace_all(old="#", new="%23") +
-  "%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20font-size%3D%2220%22%20fill%3D%22white%22%3EFaker%3C%2Ftext%3E%3C%2Fsvg%3E"
+  // Postman calls the Faker 5.5.3 dataUri generator without dimensions, so
+  // the historical SVG contains undefined/NaN and the default grey fill.
+  // Preserve MoonPostman's established five-draw injectable source contract
+  // (the reserved draws do not influence the returned no-argument URI).
+  for _ in 0..<5 {
+    ignore((self.random_unit)())
+  }
+  "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20baseProfile%3D%22full%22%20width%3D%22undefined%22%20height%3D%22undefined%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22grey%22%2F%3E%3Ctext%20x%3D%22NaN%22%20y%3D%22NaN%22%20font-size%3D%2220%22%20alignment-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22white%22%3Eundefinedxundefined%3C%2Ftext%3E%3C%2Fsvg%3E"
 }
 
 ///|
@@ -740,14 +738,7 @@ fn pick_faker_sample(samples : Array[String], unit : Double) -> String {
   if samples.length() == 0 {
     return ""
   }
-  let scaled = if unit < 0.0 {
-    0
-  } else if unit >= 1.0 {
-    samples.length() - 1
-  } else {
-    (unit * samples.length().to_double()).to_int()
-  }
-  samples[scaled]
+  samples[bounded_unit_index(unit, samples.length().to_int64()).to_int()]
 }
 
 ///|
@@ -816,14 +807,7 @@ fn timestamp_seconds(millis : Int64) -> String {
 
 ///|
 fn random_int_value(unit : Double) -> String {
-  let value = if unit < 0.0 {
-    0
-  } else if unit > 1.0 {
-    1001
-  } else {
-    (unit * 1001.0).to_int()
-  }
-  value.to_string()
+  bounded_unit_index(unit, 1001L).to_string()
 }
 
 ///|
