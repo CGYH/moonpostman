@@ -97,19 +97,22 @@ pub fn VariableList::one_normalized(
   self : VariableList,
   key : String,
 ) -> Variable? {
+  let current = self.one(key)
+  match current {
+    Some(variable) if !variable.disabled() => return Some(variable)
+    _ => ()
+  }
   let entries = self.items.reference_values(key)
   let mut index = entries.length() - 1
   while index >= 0 {
     if !entries[index].disabled() {
-      return Some(entries[index])
+      let selected = entries[index]
+      self.items.pin_reference(key, selected)
+      return Some(selected)
     }
     index -= 1
   }
-  if entries.length() == 0 {
-    None
-  } else {
-    entries.get(entries.length() - 1)
-  }
+  current
 }
 
 ///|
@@ -173,6 +176,7 @@ pub fn VariableList::replace(
   self : VariableList,
   text : String,
   overrides? : Array[&@property.VariableSource],
+  dynamics? : @property.DynamicVariables,
 ) -> String {
   let sources : Array[&@property.VariableSource] = [self]
   match overrides {
@@ -182,7 +186,7 @@ pub fn VariableList::replace(
       }
     None => ()
   }
-  @property.replace_substitutions(text, sources)
+  @property.replace_substitutions(text, sources, dynamics?)
 }
 
 ///|
@@ -191,6 +195,7 @@ pub fn VariableList::substitute(
   self : VariableList,
   value : Json,
   overrides? : Array[&@property.VariableSource],
+  dynamics? : @property.DynamicVariables,
 ) -> Json {
   let sources : Array[&@property.VariableSource] = [self]
   let mut parent = @property.PropertyOwner::owner_raw_parent(self.items)
@@ -215,7 +220,7 @@ pub fn VariableList::substitute(
       }
     None => ()
   }
-  @property.replace_substitutions_in(value, sources)
+  @property.replace_substitutions_in(value, sources, dynamics?)
 }
 
 ///|

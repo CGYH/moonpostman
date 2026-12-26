@@ -16,7 +16,11 @@ pub fn Header::new(definition : Json) -> Header {
     system_value: None,
     disabled_value: None,
   }
-  header.update(definition)
+  match definition {
+    Json::String(text) =>
+      header.update(Json::object(Header::parse_single(text)))
+    _ => header.update(definition)
+  }
   header
 }
 
@@ -28,6 +32,15 @@ pub fn Header::from_text(text : String, name? : String) -> Header {
         Json::object({ "key": Json::string(key), "value": Json::string(text) }),
       )
     None => Header::new(Json::object(Header::parse_single(text)))
+  }
+}
+
+///|
+pub fn Header::create(definition : Json, name? : String) -> Header {
+  match (definition, name) {
+    (Json::String(text), Some(key)) => Header::from_text(text, name=key)
+    (Json::String(text), None) => Header::from_text(text)
+    _ => Header::new(definition)
   }
 }
 
@@ -47,6 +60,10 @@ pub fn Header::update(self : Header, definition : Json) -> Unit {
         self.disabled_value = members.get("disabled")
         self.property.set_disabled(self.disabled())
       }
+    }
+    Json::String(_) => {
+      self.key_value = ""
+      self.value_value = Some(Json::string(""))
     }
     _ => ()
   }
@@ -93,8 +110,7 @@ pub fn Header::to_string(self : Header) -> String {
 ///|
 fn Header::value_text(self : Header) -> String {
   match self.value_value {
-    Some(Json::String(text)) => text
-    Some(value) => value.stringify()
+    Some(value) => @variable.js_string(value)
     None => ""
   }
 }
@@ -123,6 +139,69 @@ pub fn Header::to_json(self : Header) -> Json {
 }
 
 ///|
+pub fn Header::unparse_single(header : Header) -> String {
+  header.to_string()
+}
+
+///|
+pub fn Header::describe(
+  self : Header,
+  content : String,
+  type_? : String,
+) -> Unit {
+  self.property.describe(content, type_?)
+}
+
+///|
+pub fn Header::describe_json(
+  self : Header,
+  definition : Json,
+  type_? : String,
+) -> Unit {
+  self.property.describe_json(definition, type_?)
+}
+
+///|
+pub fn Header::meta(self : Header, keys? : Array[String]) -> Map[String, Json] {
+  self.property.meta(keys?)
+}
+
+///|
+pub fn Header::parent(self : Header) -> &@property.PropertyOwner? {
+  self.property.parent()
+}
+
+///|
+pub fn Header::set_parent(
+  self : Header,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  self.property.set_parent(parent)
+}
+
+///|
+pub fn Header::for_each_parent(
+  self : Header,
+  iterator : (&@property.PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  self.property.for_each_parent(iterator, with_root~)
+}
+
+///|
+pub fn Header::find_in_parents(self : Header, key : String) -> Json? {
+  self.property.find_in_parents(key)
+}
+
+///|
+pub fn Header::find_parent_containing(
+  self : Header,
+  predicate : (&@property.PropertyOwner) -> Bool,
+) -> &@property.PropertyOwner? {
+  self.property.find_parent_containing(predicate)
+}
+
+///|
 pub fn Header::parse_single(text : String) -> Map[String, Json] {
   let fields : Map[String, Json] = Map([])
   let index = text.find(":").unwrap_or(-1)
@@ -140,11 +219,8 @@ pub fn Header::parse_single(text : String) -> Map[String, Json] {
 
 ///|
 pub fn Header::parse(text : String) -> Array[Json] {
-  let normalized = text
-    .replace_all(old="\r\n ", new=" ")
-    .replace_all(old="\r\n\t", new="\t")
   let result : Array[Json] = []
-  for line in normalized.split("\n") {
+  for line in text.split("\n") {
     let owned = line.to_owned()
     let colon = owned.find(":").unwrap_or(-1)
     if colon <= 0 {
@@ -261,4 +337,29 @@ pub impl @property.PropertyItem for Header with fn item_supports_update(_self) {
 ///|
 pub impl @property.PropertyItem for Header with fn item_update(self, source) {
   self.update(source.to_json())
+}
+
+///|
+/// Resolves the current full Header model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn Header::to_object_resolved(
+  self : Header,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn Header::find_substitutions(self : Header) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

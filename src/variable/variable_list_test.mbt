@@ -10,6 +10,97 @@ fn variable_of(
 }
 
 ///|
+test "V5 variable list null and object/array rendering with clone substitute" {
+  let list = @variable.VariableList::from_variables([
+    @variable.Variable::from_parts(
+      "a",
+      Json::array([Json::number(1), Json::number(2)]),
+    ),
+    @variable.Variable::from_parts("b", Json::object({ "id": Json::number(1) })),
+    @variable.Variable::from_parts("c", Json::null()),
+    @variable.Variable::from_parts("z", Json::number(0)),
+    @variable.Variable::from_parts("f", Json::boolean(false)),
+    @variable.Variable::from_parts("e", Json::string("")),
+  ])
+  assert_eq(
+    list.replace("{{a}}|{{b}}|{{c}}|{{z}}|{{f}}|{{e}}|{{missing}}"),
+    "1,2|[object Object]|null|0|false||{{missing}}",
+  )
+  let original = Json::object({
+    "a": Json::string("{{a}}"),
+    "nested": Json::array([Json::string("{{a}}")]),
+    "obj": Json::object({ "v": Json::string("{{c}}") }),
+  })
+  let resolved = list.substitute(original)
+  assert_eq(
+    resolved,
+    Json::object({
+      "a": Json::string("1,2"),
+      "nested": Json::array([Json::string("1,2")]),
+      "obj": Json::object({ "v": Json::string("null") }),
+    }),
+  )
+  assert_eq(
+    @property.json_object_get(original, "a"),
+    Some(Json::string("{{a}}")),
+    msg="substitute returns a clone at root and nested levels",
+  )
+  let scope = @variable.VariableScope::new(
+    definition=Json::array([
+      Json::object({ "key": Json::string("a"), "value": Json::string("A") }),
+      Json::object({ "key": Json::string("seven"), "value": Json::number(7) }),
+    ]),
+  )
+  assert_eq(scope.replace_in(Json::string("{{a}}")), Json::string("A"))
+  assert_eq(
+    scope.replace_in(
+      Json::array([
+        Json::number(7),
+        Json::string("{{a}}"),
+        Json::object({
+          "x": Json::number(7),
+          "y": Json::string("{{seven}}"),
+          "nested": Json::array([Json::string("{{a}}")]),
+        }),
+      ]),
+    ),
+    Json::array([
+      Json::number(7),
+      Json::string("A"),
+      Json::object({
+        "x": Json::number(7),
+        "y": Json::string("7"),
+        "nested": Json::array([Json::string("A")]),
+      }),
+    ]),
+  )
+  let raw_sources : Array[&@property.VariableSource] = [list]
+  assert_eq(
+    @property.replace_substitutions_in(
+      Json::array([Json::number(7), Json::string("{{a}}")]),
+      raw_sources,
+    ),
+    Json::object({ "0": Json::number(7), "1": Json::string("1,2") }),
+    msg="raw replaceSubstitutionsIn root array becomes numeric object",
+  )
+  assert_eq(
+    list.replace("{{k}}", overrides=[
+      @property.VariableSnapshot::from_pairs([("k", Json::string("external"))]),
+    ]),
+    "external",
+  )
+  let local_first = @variable.VariableList::from_variables([
+    variable_of("k", "local"),
+  ])
+  assert_eq(
+    local_first.replace("{{k}}", overrides=[
+      @property.VariableSnapshot::from_pairs([("k", Json::string("external"))]),
+    ]),
+    "local",
+  )
+}
+
+///|
 test "variable list resolves last enabled duplicate" {
   let list = @variable.VariableList::from_variables([
     variable_of("alpha", "old"),
@@ -27,6 +118,28 @@ test "variable list resolves last enabled duplicate" {
     list.to_object(exclude_disabled=true).get("alpha"),
     Some(Json::string("new")),
   )
+}
+
+///|
+test "variable list normalizes disabled duplicate reference and mutation clears pin" {
+  let old = variable_of("k", "old")
+  let newer = variable_of("k", "new", disabled=true)
+  let list = @variable.VariableList::from_variables([old, newer])
+  assert_eq(list.one("k").unwrap().to_string(), "new")
+  assert_eq(list.replace("{{k}}"), "old")
+  assert_eq(list.one("k").unwrap().to_string(), "old")
+  old.update(Some(Json::object({ "disabled": Json::boolean(true) })))
+  assert_eq(list.replace("{{k}}"), "{{k}}")
+  assert_eq(list.one("k").unwrap().to_string(), "old")
+  old.update(Some(Json::object({ "disabled": Json::boolean(false) })))
+  assert_eq(list.replace("{{k}}"), "old")
+  list.add(variable_of("k", "latest", disabled=true))
+  assert_eq(list.one("k").unwrap().to_string(), "latest")
+  assert_eq(list.replace("{{k}}"), "old")
+  assert_eq(list.one("k").unwrap().to_string(), "old")
+  list.add(variable_of("k", "enabled-later"))
+  assert_eq(list.one("k").unwrap().to_string(), "enabled-later")
+  assert_eq(list.replace("{{k}}"), "enabled-later")
 }
 
 ///|
@@ -222,13 +335,13 @@ test "variable list handles special keys cyclic and poly chained replacements" {
 }
 
 ///|
-test "variable list does not resolve faker dynamic values" {
+test "variable list leaves unknown dynamic values unresolved" {
   let list = @variable.VariableList::from_variables([
     variable_of("somevar", "value"),
   ])
   assert_eq(
-    list.replace("{{$guid}} {{$timestamp}} {{somevar}}"),
-    "{{$guid}} {{$timestamp}} value",
+    list.replace("{{$notADynamicVariable}} {{somevar}}"),
+    "{{$notADynamicVariable}} value",
   )
 }
 
@@ -501,4 +614,84 @@ test "variable scope clear tracks each key and enable resets restored mutations"
   restored.disable_tracking()
   restored.disable_tracking()
   assert_false(restored.tracking_enabled())
+}
+
+///|
+test "variable scope default ids are unique and id source is injectable" {
+  let first = @variable.VariableScope::new()
+  let second = @variable.VariableScope::new()
+  assert_true(first.id().unwrap() != second.id().unwrap())
+  let seeded_first = @variable.VariableScope::new(
+    id_source=@property.IdSource::from_seed(3),
+  )
+  let seeded_second = @variable.VariableScope::new(
+    id_source=@property.IdSource::from_seed(3),
+  )
+  assert_eq(seeded_first.id(), Some("00000000-0000-4000-8000-000000000004"))
+  assert_eq(seeded_first.id(), seeded_second.id())
+}
+
+///|
+test "variable list default dynamic generators and explicit injection" {
+  let list = @variable.VariableList::from_variables([
+    variable_of("somevar", "value"),
+  ])
+  let dynamic = @property.DynamicVariables::with_generators(
+    fn() { 1499L },
+    fn() { 0.0 },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  assert_eq(
+    list.replace(
+      "{{$guid}}|{{$timestamp}}|{{$isoTimestamp}}|{{$randomInt}}|{{somevar}}",
+      dynamics=dynamic,
+    ),
+    "00000000-0000-4000-8000-000000000001|1|1970-01-01T00:00:01.499Z|0|value",
+  )
+  let production = @variable.VariableList::new().replace(
+    "{{$guid}}|{{$timestamp}}|{{$isoTimestamp}}|{{$randomInt}}",
+  )
+  assert_false(production.contains("{{$"))
+  let parts = production.split("|").to_array()
+  assert_eq(parts.length(), 4)
+  assert_eq(parts[0].length(), 36)
+  assert_eq(parts[0][14:15], "4")
+  let variant = parts[0][19:20]
+  assert_true(
+    variant == "8" || variant == "9" || variant == "a" || variant == "b",
+  )
+  assert_true(parts[2].has_suffix("Z"))
+  assert_true(parts[3].length() > 0)
+}
+
+///|
+test "variable serialization and token discovery do not consume generators" {
+  let calls = [0]
+  let dynamic = @property.DynamicVariables::with_generators(
+    fn() {
+      calls[0] += 1
+      0L
+    },
+    fn() {
+      calls[0] += 1
+      0.0
+    },
+    fn() {
+      calls[0] += 1
+      "00000000-0000-4000-8000-000000000001"
+    },
+  )
+  let list = @variable.VariableList::from_variables([
+    variable_of("template", "{{$guid}} {{$timestamp}}"),
+  ])
+  assert_true(list.to_json().stringify().contains("{{$guid}}"))
+  assert_eq(@property.find_substitutions(list.to_json()), [
+    "$guid", "$timestamp",
+  ])
+  assert_eq(calls[0], 0)
+  assert_eq(
+    list.replace("{{template}}", dynamics=dynamic),
+    "00000000-0000-4000-8000-000000000001 0",
+  )
+  assert_eq(calls[0], 2)
 }

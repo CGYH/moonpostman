@@ -330,3 +330,213 @@ test "response original request is a real request with parent chain" {
     _ => abort("response must serialize as an object")
   }
 }
+
+///|
+test "request update keeps auth on null and records explicit proxy null" {
+  let request = @request.Request::new(
+    Json::object({
+      "method": Json::string("post"),
+      "header": Json::array([
+        Json::object({
+          "key": Json::string("X"),
+          "value": Json::string("first"),
+        }),
+        Json::object({
+          "key": Json::string("X"),
+          "value": Json::string("second"),
+        }),
+      ]),
+      "body": Json::object({
+        "mode": Json::string("raw"),
+        "raw": Json::string("old"),
+      }),
+      "auth": Json::object({
+        "type": Json::string("basic"),
+        "basic": Json::array([
+          Json::object({
+            "key": Json::string("username"),
+            "value": Json::string("u"),
+          }),
+        ]),
+      }),
+      "proxy": Json::object({ "host": Json::string("proxy.example") }),
+      "certificate": Json::object({ "id": Json::string("cert1") }),
+      "x-extension": Json::string("kept"),
+    }),
+  )
+  assert_false(@property.json_object_has(request.to_sdk_json(), "x-extension"))
+  assert_true(@property.json_object_has(request.to_json(), "x-extension"))
+  request.update(
+    Json::object({
+      "method": Json::null(),
+      "header": Json::null(),
+      "body": Json::null(),
+      "auth": Json::null(),
+      "proxy": Json::null(),
+      "certificate": Json::null(),
+    }),
+  )
+  assert_eq(request.http_method(), "GET")
+  assert_eq(request.headers().count(), 2)
+  assert_true(request.body() is Some(_))
+  assert_true(request.body().unwrap().is_empty())
+  assert_eq(request.auth().unwrap().selected_type(), Some("basic"))
+  assert_true(request.proxy() is None)
+  assert_true(request.certificate() is None)
+  let json = request.to_json()
+  assert_eq(@property.json_object_get(json, "proxy"), Some(Json::null()))
+  assert_eq(@property.json_object_get(json, "certificate"), Some(Json::null()))
+  assert_eq(@property.json_object_get(json, "body"), Some(Json::object({})))
+  assert_true(@property.json_object_has(json, "x-extension"))
+  request.update(
+    Json::object({
+      "proxy": Json::object({ "host": Json::string("proxy2.example") }),
+      "certificate": Json::object({ "id": Json::string("cert2") }),
+    }),
+  )
+  assert_eq(request.proxy().unwrap().host(), "proxy2.example")
+  assert_true(request.certificate() is Some(_))
+  assert_false(
+    @property.json_object_get(request.to_json(), "proxy") == Some(Json::null()),
+  )
+  request.describe("request docs")
+  assert_eq(request.meta(keys=["missing"]).length(), 0)
+  let item_parent = @request.Item::new(Json::object({}))
+  request.set_parent(item_parent)
+  assert_true(request.parent() is Some(_))
+  assert_true(request.find_parent_containing(fn(_owner) { true }) is Some(_))
+  assert_true(
+    @property.json_object_get(request.to_json(), "description") is Some(_),
+  )
+}
+
+///|
+test "request upsert replaces first duplicate and handles missing values" {
+  let request = @request.Request::new(
+    Json::object({
+      "header": Json::array([
+        Json::object({
+          "key": Json::string("X"),
+          "value": Json::string("first"),
+        }),
+        Json::object({
+          "key": Json::string("X"),
+          "value": Json::string("second"),
+        }),
+      ]),
+    }),
+  )
+  request.upsert_header(
+    Json::object({ "key": Json::string("X"), "value": Json::string("replaced") }),
+  )
+  assert_eq(request.headers().all()[0].value(), Some(Json::string("replaced")))
+  assert_eq(request.headers().all()[1].value(), Some(Json::string("second")))
+  request.upsert_header(
+    Json::object({ "key": Json::string("x"), "value": Json::string("lower") }),
+  )
+  assert_eq(request.headers().count(), 3)
+  request.upsert_header(Json::object({ "key": Json::string("X") }))
+  assert_eq(request.headers().all()[0].value(), None)
+  let missing = @request.Request::new(Json::object({}))
+  missing.upsert_header(Json::object({ "key": Json::string("Y") }))
+  assert_eq(missing.headers().all()[0].value(), Some(Json::string("")))
+  missing.upsert_header(Json::object({ "value": Json::string("ignored") }))
+  assert_eq(missing.headers().count(), 1)
+  let context_seen : Array[String] = []
+  missing.for_each_header_with_context(fn(header, owner) {
+    context_seen.push(header.key() + ":" + owner.http_method())
+  })
+  assert_eq(context_seen, ["Y:GET"])
+  missing.remove_header_value(missing.headers().all()[0], ignore_case=true)
+  assert_eq(missing.headers().count(), 0)
+}
+
+///|
+test "request clone deep edits stay isolated from the original" {
+  let request = @request.Request::new(
+    Json::object({
+      "url": Json::string("https://example.com/path?x=1"),
+      "method": Json::string("POST"),
+      "header": Json::array([
+        Json::object({
+          "key": Json::string("X"),
+          "value": Json::string("first"),
+        }),
+      ]),
+      "body": Json::object({
+        "mode": Json::string("raw"),
+        "raw": Json::string("old"),
+      }),
+      "auth": Json::object({
+        "type": Json::string("basic"),
+        "basic": Json::array([
+          Json::object({
+            "key": Json::string("username"),
+            "value": Json::string("u"),
+          }),
+        ]),
+      }),
+    }),
+  )
+  let clone = request.clone()
+  clone.url().add_query_params("x=2")
+  clone
+  .headers()
+  .add(
+    @request.Header::new(
+      Json::object({ "key": Json::string("X"), "value": Json::string("second") }),
+    ),
+  )
+  clone
+  .body()
+  .unwrap()
+  .update(
+    Json::object({ "mode": Json::string("raw"), "raw": Json::string("new") }),
+  )
+  clone
+  .auth()
+  .unwrap()
+  .update(Json::object({ "password": Json::string("p") }), type_="basic")
+  assert_eq(request.url().get_query_string(), "x=1")
+  assert_eq(request.headers().count(), 1)
+  assert_eq(request.body().unwrap().to_string(), "old")
+  assert_eq(request.auth().unwrap().parameters_of("basic").unwrap().count(), 1)
+  assert_eq(clone.url().get_query_string(), "x=1&x=2")
+  assert_eq(clone.headers().count(), 2)
+  assert_eq(clone.body().unwrap().to_string(), "new")
+  assert_eq(clone.auth().unwrap().parameters_of("basic").unwrap().count(), 2)
+  assert_eq(clone.to_json().stringify().contains("x-extension"), false)
+}
+
+///|
+test "item inherited authorization overrides and clears request auth" {
+  let item = @request.Item::new(
+    Json::object({
+      "request": Json::object({
+        "auth": Json::object({
+          "type": Json::string("basic"),
+          "basic": Json::array([
+            Json::object({
+              "key": Json::string("username"),
+              "value": Json::string("u"),
+            }),
+          ]),
+        }),
+      }),
+    }),
+  )
+  item.authorize_request_using(
+    Some("custom"),
+    definition=Json::array([
+      Json::object({ "key": Json::string("x"), "value": Json::string("abc") }),
+    ]),
+  )
+  let request = item.request().unwrap()
+  assert_eq(request.auth().unwrap().selected_type(), Some("custom"))
+  assert_eq(
+    request.auth().unwrap().parameters_of("custom").unwrap().inner().get("x"),
+    Some(Json::string("abc")),
+  )
+  item.authorize_request_using(None)
+  assert_true(item.request().unwrap().auth() is None)
+}

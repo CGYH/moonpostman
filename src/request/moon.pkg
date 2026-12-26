@@ -1,5 +1,7 @@
 import {
+  "CGYH/moonpostman/src/internal_encoding",
   "CGYH/moonpostman/src/property",
   "CGYH/moonpostman/src/variable",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
 }

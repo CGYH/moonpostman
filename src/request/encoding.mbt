@@ -1,5 +1,15 @@
 ///|
 pub fn percent_encode_component(text : String) -> String {
+  match percent_decode(text) {
+    Some(decoded) => encode_uri_component(decoded)
+    None => encode_uri_component(text)
+  }
+}
+
+///|
+/// Mirrors `encodeURIComponent`: unreserved characters plus the legacy
+/// punctuation set are kept; all other code points are UTF-8 percent encoded.
+pub fn encode_uri_component(text : String) -> String {
   let builder = StringBuilder(capacity=text.length())
   for ch in text {
     let code = ch.to_int()
@@ -155,6 +165,18 @@ pub fn decode_utf8(bytes : Array[Int32]) -> String? {
 ///|
 fn continuation(byte : Int32) -> Bool {
   byte >= 0x80 && byte <= 0xBF
+}
+
+///|
+/// String input follows Buffer.from(string).toString('base64') (UTF-8 bytes).
+pub fn base64_encode_string(text : String) -> String {
+  base64_encode(utf8_bytes_of(text))
+}
+
+///|
+/// ArrayBuffer/Buffer inputs share the byte-array encoding path.
+pub fn base64_encode_array_buffer(bytes : Array[Int32]) -> String {
+  base64_encode(bytes)
 }
 
 ///|

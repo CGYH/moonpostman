@@ -163,81 +163,7 @@ pub fn Cookie::split_param(param : String) -> (Json, Json) {
 
 ///|
 fn ensure_encoded(text : String) -> String {
-  let builder = StringBuilder(capacity=text.length())
-  let bytes = utf8_bytes(text)
-  let mut index = 0
-  while index < bytes.length() {
-    let byte = bytes[index]
-    let has_complete_escape = index + 2 < bytes.length() &&
-      is_hex(bytes[index + 1]) &&
-      is_hex(bytes[index + 2])
-    let followed_by_incomplete = has_complete_escape &&
-      (index + 3 >= bytes.length() || bytes[index + 3] == 0x25)
-    if byte == 0x25 && has_complete_escape && !followed_by_incomplete {
-      builder.write_char('%')
-      builder.write_char(Int32::unsafe_to_char(bytes[index + 1].to_int()))
-      builder.write_char(Int32::unsafe_to_char(bytes[index + 2].to_int()))
-      index += 3
-    } else {
-      if is_uri_unreserved(byte) {
-        builder.write_char(Int32::unsafe_to_char(byte.to_int()))
-      } else {
-        builder.write_string("%" + hex_byte(byte))
-      }
-      index += 1
-    }
-  }
-  builder.to_string()
-}
-
-///|
-fn is_uri_unreserved(byte : Int32) -> Bool {
-  (byte >= 0x41 && byte <= 0x5A) ||
-  (byte >= 0x61 && byte <= 0x7A) ||
-  (byte >= 0x30 && byte <= 0x39) ||
-  byte == 0x2D ||
-  byte == 0x2E ||
-  byte == 0x5F ||
-  byte == 0x7E ||
-  byte == 0x21 ||
-  byte == 0x2A ||
-  byte == 0x27 ||
-  byte == 0x28 ||
-  byte == 0x29
-}
-
-///|
-fn is_hex(byte : Int32) -> Bool {
-  (byte >= 0x30 && byte <= 0x39) ||
-  (byte >= 0x41 && byte <= 0x46) ||
-  (byte >= 0x61 && byte <= 0x66)
-}
-
-///|
-fn hex_byte(byte : Int32) -> String {
-  let digits = "0123456789ABCDEF"
-  let high = (byte >> 4) & 0xF
-  let low = byte & 0xF
-  digits[high:high + 1].to_owned() + digits[low:low + 1].to_owned()
-}
-
-///|
-fn utf8_bytes(text : String) -> Array[Int32] {
-  let result : Array[Int32] = []
-  for ch in text {
-    let code = ch.to_int()
-    if code <= 0x7F {
-      result.push(code)
-    } else if code <= 0x7FF {
-      result.push(0xC0 | (code >> 6))
-      result.push(0x80 | (code & 0x3F))
-    } else {
-      result.push(0xE0 | (code >> 12))
-      result.push(0x80 | ((code >> 6) & 0x3F))
-      result.push(0x80 | (code & 0x3F))
-    }
-  }
-  result
+  percent_encode_component(text)
 }
 
 ///|
@@ -321,11 +247,19 @@ pub fn Cookie::to_string(self : Cookie) -> String {
   match self.expires_value {
     Some(value) if @property.json_truthy(value) => {
       let formatted = match value {
-        Json::String(text) => format_cookie_date(text).unwrap_or(text)
-        _ => @variable.js_string(value)
+        Json::String(text) =>
+          match format_cookie_date(text) {
+            Some(value) => Some(value)
+            None => None
+          }
+        _ => Some(@variable.js_string(value))
       }
-      if formatted.length() > 0 {
-        builder.write_string("; Expires=" + formatted)
+      match formatted {
+        Some(value) =>
+          if value.length() > 0 {
+            builder.write_string("; Expires=" + value)
+          }
+        None => ()
       }
     }
     _ => ()
@@ -428,94 +362,296 @@ pub fn Cookie::to_json(self : Cookie) -> Json {
 
 ///|
 fn format_cookie_date(text : String) -> String? {
-  let pieces = text
-    .replace(old=",", new="")
-    .split(" ")
-    .to_array()
-    .map(fn(x) { x.to_owned() })
-  if pieces.length() != 5 {
+  let trimmed = text.trim().to_owned()
+  match parse_iso_cookie_date(trimmed) {
+    Some(parts) => format_cookie_utc(parts)
+    None => {
+      let pieces : Array[String] = []
+      for
+        piece in trimmed
+        .replace_all(old=",", new=" ")
+        .replace_all(old="-", new=" ")
+        .split(" ")
+        .to_array() {
+        if piece.length() > 0 {
+          pieces.push(piece.to_owned())
+        }
+      }
+      let mut month_index : Int32? = None
+      for index, piece in pieces {
+        if month_number(piece) is Some(_) {
+          month_index = Some(index)
+        }
+      }
+      let month_pos = match month_index {
+        Some(value) => value
+        None => return None
+      }
+      if month_pos < 1 || month_pos + 2 >= pieces.length() {
+        return None
+      }
+      let day_number = parse_unsigned(pieces[month_pos - 1])
+      let month_number_value = month_number(pieces[month_pos]).unwrap()
+      let year_number = parse_unsigned(pieces[month_pos + 1])
+      let time_pos = month_pos + 2
+      let time_parts = pieces[time_pos].split(":").to_array()
+      if time_parts.length() != 3 {
+        return None
+      }
+      let hour = parse_unsigned(time_parts[0].to_owned())
+      let minute = parse_unsigned(time_parts[1].to_owned())
+      let second = parse_unsigned(time_parts[2].to_owned())
+      let zone = if time_pos + 1 < pieces.length() {
+        Some(pieces[time_pos + 1])
+      } else {
+        None
+      }
+      let offset = match zone {
+        Some(value) =>
+          match timezone_minutes(value) {
+            Some(value) => value
+            None => return None
+          }
+        None => 0
+      }
+      match
+        make_cookie_utc(
+          year_number, month_number_value, day_number, hour, minute, second, offset,
+        ) {
+        Some(parts) => format_cookie_utc(parts)
+        None => None
+      }
+    }
+  }
+}
+
+///|
+fn parse_iso_cookie_date(
+  text : String,
+) -> (Int32, Int32, Int32, Int32, Int32, Int32, Int32)? {
+  if text.length() < 10 || text[4:5] != "-" || text[7:8] != "-" {
     return None
   }
-  let offset = if pieces[3].contains(":") { 0 } else { 1 }
-  let day = pieces[offset]
-  let month = match pieces[offset + 1].to_lower() {
-    "jan" => "Jan"
-    "feb" => "Feb"
-    "mar" => "Mar"
-    "apr" => "Apr"
-    "may" => "May"
-    "jun" => "Jun"
-    "jul" => "Jul"
-    "aug" => "Aug"
-    "sep" => "Sep"
-    "oct" => "Oct"
-    "nov" => "Nov"
-    "dec" => "Dec"
-    _ => return None
-  }
-  let year = pieces[offset + 2]
-  let time = pieces[offset + 3].split(":").to_array()
-  let day_number = decimal_value(day)
-  let year_number = decimal_value(year)
-  let hour = decimal_value(time[0].to_owned())
-  let minute = decimal_value(time[1].to_owned())
-  let second = decimal_value(time[2].to_owned())
-  if day_number < 1 || time.length() != 3 {
+  let year = parse_unsigned(text[:4].to_owned())
+  let month = parse_unsigned(text[5:7].to_owned())
+  let day = parse_unsigned(text[8:10].to_owned())
+  let rest = text[10:].to_owned()
+  let mut time_text = ""
+  let mut offset = 0
+  if rest.length() == 0 {
+    ()
+  } else if rest == "Z" || rest == "z" {
+    ()
+  } else if rest.has_prefix("T") || rest.has_prefix("t") {
+    time_text = rest[1:].to_owned()
+  } else {
     return None
   }
-  let month_number = match month {
-    "Jan" => 1
-    "Feb" => 2
-    "Mar" => 3
-    "Apr" => 4
-    "May" => 5
-    "Jun" => 6
-    "Jul" => 7
-    "Aug" => 8
-    "Sep" => 9
-    "Oct" => 10
-    "Nov" => 11
-    _ => 12
+  if time_text.length() > 0 &&
+    (time_text.has_suffix("Z") || time_text.has_suffix("z")) {
+    time_text = time_text[:time_text.length() - 1].to_owned()
   }
-  let timezone = if text.to_lower().contains("pdt") { -7 } else { 0 }
-  let utc_hour = hour - timezone
-  let days = days_from_civil(year_number, month_number, day_number)
+  let plus = time_text.find("+").unwrap_or(-1)
+  let minus = time_text.find("-").unwrap_or(-1)
+  let sign_index = if plus >= 0 { plus } else { minus }
+  if sign_index >= 0 {
+    let zone_text = time_text[sign_index:].to_owned()
+    match timezone_minutes(zone_text) {
+      Some(value) => offset = value
+      None => return None
+    }
+    time_text = time_text[:sign_index].to_owned()
+  }
+  let mut hour = 0
+  let mut minute = 0
+  let mut second = 0
+  if time_text.length() > 0 {
+    let dot = time_text.find(".").unwrap_or(-1)
+    let clock = if dot >= 0 { time_text[:dot].to_owned() } else { time_text }
+    let clock_parts = clock.split(":").to_array()
+    if clock_parts.length() != 3 {
+      return None
+    }
+    hour = parse_unsigned(clock_parts[0].to_owned())
+    minute = parse_unsigned(clock_parts[1].to_owned())
+    second = parse_unsigned(clock_parts[2].to_owned())
+  }
+  make_cookie_utc(year, month, day, hour, minute, second, offset)
+}
+
+///|
+fn make_cookie_utc(
+  year : Int32,
+  month : Int32,
+  day : Int32,
+  hour : Int32,
+  minute : Int32,
+  second : Int32,
+  offset_minutes : Int32,
+) -> (Int32, Int32, Int32, Int32, Int32, Int32, Int32)? {
+  if year < 0 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59 {
+    return None
+  }
+  let days = days_from_civil(year, month, day)
   let seconds = days * 86400L +
-    (utc_hour * 3600 + minute * 60 + second).to_int64()
+    (hour * 3600 + minute * 60 + second - offset_minutes * 60).to_int64()
   let utc = civil_from_days((seconds / 86400L).to_int())
   let remaining = (seconds % 86400L).to_int()
-  let hh = remaining / 3600
-  let mm = remaining % 3600 / 60
-  let ss = remaining % 60
   Some(
-    weekday_name(utc.3) +
+    (
+      utc.0,
+      utc.1,
+      utc.2,
+      remaining / 3600,
+      remaining % 3600 / 60,
+      remaining % 60,
+      utc.3,
+    ),
+  )
+}
+
+///|
+fn format_cookie_utc(
+  parts : (Int32, Int32, Int32, Int32, Int32, Int32, Int32),
+) -> String? {
+  let (year, month, day, hour, minute, second, weekday) = parts
+  Some(
+    weekday_name(weekday) +
     ", " +
-    two_digits(utc.2) +
+    two_digits(day) +
     " " +
-    month +
+    month_name(month) +
     " " +
-    utc.0.to_string() +
+    year.to_string() +
     " " +
-    two_digits(hh) +
+    two_digits(hour) +
     ":" +
-    two_digits(mm) +
+    two_digits(minute) +
     ":" +
-    two_digits(ss) +
+    two_digits(second) +
     " GMT",
   )
 }
 
 ///|
-fn decimal_value(text : String) -> Int32 {
+fn parse_unsigned(text : String) -> Int32 {
   let mut value = 0
   for ch in text {
     if ch < '0' || ch > '9' {
-      return 0
+      return -1
     }
     value = value * 10 + (ch.to_int() - 48)
   }
   value
 }
+
+///|
+fn month_number(text : String) -> Int32? {
+  match text.to_lower() {
+    "jan" => Some(1)
+    "feb" => Some(2)
+    "mar" => Some(3)
+    "apr" => Some(4)
+    "may" => Some(5)
+    "jun" => Some(6)
+    "jul" => Some(7)
+    "aug" => Some(8)
+    "sep" => Some(9)
+    "oct" => Some(10)
+    "nov" => Some(11)
+    "dec" => Some(12)
+    _ => None
+  }
+}
+
+///|
+fn month_name(month : Int32) -> String {
+  match month {
+    1 => "Jan"
+    2 => "Feb"
+    3 => "Mar"
+    4 => "Apr"
+    5 => "May"
+    6 => "Jun"
+    7 => "Jul"
+    8 => "Aug"
+    9 => "Sep"
+    10 => "Oct"
+    11 => "Nov"
+    _ => "Dec"
+  }
+}
+
+///|
+fn timezone_minutes(text : String) -> Int32? {
+  match text.to_lower() {
+    "gmt" | "utc" | "z" => Some(0)
+    "est" => Some(-300)
+    "edt" => Some(-240)
+    "cst" => Some(-360)
+    "cdt" => Some(-300)
+    "mst" => Some(-420)
+    "mdt" => Some(-360)
+    "pst" => Some(-480)
+    "pdt" => Some(-420)
+    _ => {
+      if text.length() < 2 {
+        return None
+      }
+      let sign = if text.has_prefix("+") {
+        1
+      } else if text.has_prefix("-") {
+        -1
+      } else {
+        return None
+      }
+      let body = text[1:].to_owned()
+      let hours = if body.contains(":") {
+        match parse_signed_offset(body) {
+          Some(value) => value
+          None => return None
+        }
+      } else if body.length() >= 4 {
+        let h = parse_unsigned(body[:2].to_owned())
+        let m = parse_unsigned(body[2:4].to_owned())
+        if h < 0 || m < 0 || m > 59 {
+          return None
+        }
+        h * 60 + m
+      } else {
+        let h = parse_unsigned(body)
+        if h < 0 {
+          return None
+        }
+        h * 60
+      }
+      Some(sign * hours)
+    }
+  }
+}
+
+///|
+fn parse_signed_offset(text : String) -> Int32? {
+  let parts = text.split(":").to_array()
+  if parts.length() != 2 {
+    return None
+  }
+  let hours = parse_unsigned(parts[0].to_owned())
+  let minutes = parse_unsigned(parts[1].to_owned())
+  if hours < 0 || minutes < 0 || minutes > 59 {
+    return None
+  }
+  Some(hours * 60 + minutes)
+}
+
+///|
 
 ///|
 fn days_from_civil(year : Int32, month : Int32, day : Int32) -> Int64 {

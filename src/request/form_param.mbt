@@ -27,9 +27,8 @@ pub fn FormParam::new(definition : Json) -> FormParam {
         _ => ""
       }
       param.value_value = match members.get("value") {
-        Some(Json::String(text)) => Some(Json::string(text))
-        Some(value) => Some(value)
-        None => Some(Json::string(""))
+        Some(value) if @property.json_truthy(value) => Some(value)
+        _ => Some(Json::string(""))
       }
       param.type_value = members.get("type")
       param.src_value = members.get("src")
@@ -39,6 +38,75 @@ pub fn FormParam::new(definition : Json) -> FormParam {
     _ => ()
   }
   param
+}
+
+///|
+/// The fixed SDK exposes FormParam.parse as `_.noop`; parsing is intentionally
+/// not implemented, and callers should parse urlencoded text with
+/// `QueryParam.parse`.
+pub fn FormParam::parse(_text : String) -> Array[Json] {
+  []
+}
+
+///|
+pub fn FormParam::describe(
+  self : FormParam,
+  content : String,
+  type_? : String,
+) -> Unit {
+  self.property.describe(content, type_?)
+}
+
+///|
+pub fn FormParam::describe_json(
+  self : FormParam,
+  definition : Json,
+  type_? : String,
+) -> Unit {
+  self.property.describe_json(definition, type_?)
+}
+
+///|
+pub fn FormParam::meta(
+  self : FormParam,
+  keys? : Array[String],
+) -> Map[String, Json] {
+  self.property.meta(keys?)
+}
+
+///|
+pub fn FormParam::parent(self : FormParam) -> &@property.PropertyOwner? {
+  self.property.parent()
+}
+
+///|
+pub fn FormParam::set_parent(
+  self : FormParam,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  self.property.set_parent(parent)
+}
+
+///|
+pub fn FormParam::for_each_parent(
+  self : FormParam,
+  iterator : (&@property.PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  self.property.for_each_parent(iterator, with_root~)
+}
+
+///|
+pub fn FormParam::find_in_parents(self : FormParam, key : String) -> Json? {
+  self.property.find_in_parents(key)
+}
+
+///|
+pub fn FormParam::find_parent_containing(
+  self : FormParam,
+  predicate : (&@property.PropertyOwner) -> Bool,
+) -> &@property.PropertyOwner? {
+  self.property.find_parent_containing(predicate)
 }
 
 ///|
@@ -240,4 +308,29 @@ pub impl @property.PropertyItem for FormParam with fn item_update(self, source) 
     }
     _ => ()
   }
+}
+
+///|
+/// Resolves the current full FormParam model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn FormParam::to_object_resolved(
+  self : FormParam,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn FormParam::find_substitutions(self : FormParam) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

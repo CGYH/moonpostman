@@ -17,6 +17,11 @@ pub fn QueryParam::new(definition : Json) -> QueryParam {
     disabled_value: None,
   }
   match definition {
+    Json::String(text) => {
+      let parsed = QueryParam::parse_single(text)
+      param.key_value = parsed.get("key")
+      param.value_value = parsed.get("value")
+    }
     Json::Object(members) => {
       param.key_value = members.get("key")
       param.value_value = members.get("value")
@@ -34,6 +39,92 @@ pub fn QueryParam::new(definition : Json) -> QueryParam {
 ///|
 pub fn QueryParam::from_text(text : String) -> QueryParam {
   QueryParam::new(Json::object(QueryParam::parse_single(text)))
+}
+
+///|
+/// Updates key and value only. `system` changes only when present in an object
+/// definition; `disabled` is deliberately untouched, matching the upstream
+/// QueryParam.update method (unlike the list trait's update).
+pub fn QueryParam::update(self : QueryParam, definition : Json) -> Unit {
+  match definition {
+    Json::String(text) => {
+      let parsed = QueryParam::parse_single(text)
+      self.key_value = parsed.get("key")
+      self.value_value = parsed.get("value")
+    }
+    Json::Object(members) => {
+      self.key_value = members.get("key")
+      self.value_value = members.get("value")
+      if members.contains("system") {
+        self.system_value = members.get("system")
+      }
+    }
+    _ => {
+      self.key_value = None
+      self.value_value = None
+    }
+  }
+}
+
+///|
+pub fn QueryParam::describe(
+  self : QueryParam,
+  content : String,
+  type_? : String,
+) -> Unit {
+  self.property.describe(content, type_?)
+}
+
+///|
+pub fn QueryParam::describe_json(
+  self : QueryParam,
+  definition : Json,
+  type_? : String,
+) -> Unit {
+  self.property.describe_json(definition, type_?)
+}
+
+///|
+pub fn QueryParam::meta(
+  self : QueryParam,
+  keys? : Array[String],
+) -> Map[String, Json] {
+  self.property.meta(keys?)
+}
+
+///|
+pub fn QueryParam::parent(self : QueryParam) -> &@property.PropertyOwner? {
+  self.property.parent()
+}
+
+///|
+pub fn QueryParam::set_parent(
+  self : QueryParam,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  self.property.set_parent(parent)
+}
+
+///|
+pub fn QueryParam::for_each_parent(
+  self : QueryParam,
+  iterator : (&@property.PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  self.property.for_each_parent(iterator, with_root~)
+}
+
+///|
+pub fn QueryParam::find_in_parents(self : QueryParam, key : String) -> Json? {
+  self.property.find_in_parents(key)
+}
+
+///|
+pub fn QueryParam::find_parent_containing(
+  self : QueryParam,
+  predicate : (&@property.PropertyOwner) -> Bool,
+) -> &@property.PropertyOwner? {
+  self.property.find_parent_containing(predicate)
 }
 
 ///|
@@ -326,18 +417,30 @@ pub impl @property.PropertyItem for QueryParam with fn item_supports_update(
 
 ///|
 pub impl @property.PropertyItem for QueryParam with fn item_update(self, source) {
-  match source.to_json() {
-    Json::Object(members) => {
-      self.key_value = members.get("key")
-      self.value_value = members.get("value")
-      if members.contains("system") {
-        self.system_value = members.get("system")
-      }
-      if members.contains("disabled") {
-        self.disabled_value = members.get("disabled")
-        self.property.set_disabled(self.disabled())
-      }
-    }
-    _ => ()
-  }
+  self.update(source.to_json())
+}
+
+///|
+/// Resolves the current full QueryParam model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn QueryParam::to_object_resolved(
+  self : QueryParam,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn QueryParam::find_substitutions(self : QueryParam) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

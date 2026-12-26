@@ -4,6 +4,8 @@ pub struct RequestBody {
   mut mode_value : String?
   mut raw_value : Json?
   mut raw_null : Bool
+  mut document_raw_value : Json?
+  mut graphql_provided : Bool
   mut urlencoded_value : @property.PropertyList[QueryParam]?
   mut formdata_value : @property.PropertyList[FormParam]?
   mut file_value : Json?
@@ -19,6 +21,8 @@ pub fn RequestBody::new(definition : Json) -> RequestBody {
     mode_value: None,
     raw_value: None,
     raw_null: false,
+    document_raw_value: None,
+    graphql_provided: false,
     urlencoded_value: None,
     formdata_value: None,
     file_value: None,
@@ -29,6 +33,14 @@ pub fn RequestBody::new(definition : Json) -> RequestBody {
   body.base.retain_extensions(definition, [
     "mode", "raw", "urlencoded", "formdata", "file", "graphql", "options", "disabled",
   ])
+  match definition {
+    Json::Object(members) =>
+      match members.get("mode") {
+        Some(value) if @property.json_truthy(value) => ()
+        _ => body.document_raw_value = members.get("raw")
+      }
+    _ => ()
+  }
   match definition {
     Json::String(text) =>
       body.update(
@@ -63,15 +75,16 @@ pub fn RequestBody::update(self : RequestBody, definition : Json) -> Unit {
       )
     Json::Object(members) => {
       let mode = match members.get("mode") {
-        Some(Json::String(name)) =>
+        Some(Json::String(name)) if name.length() > 0 =>
           match name.to_lower() {
             "file" | "formdata" | "graphql" | "raw" | "urlencoded" =>
               name.to_lower()
             _ => "raw"
           }
-        Some(Json::Null) | None if members.contains("raw") => "raw"
+        Some(value) if @property.json_truthy(value) => "raw"
         _ => return
       }
+      self.document_raw_value = None
       self.mode_value = Some(mode)
       self.raw_null = members.get("raw") == Some(Json::null())
       self.raw_value = match members.get("raw") {
@@ -87,6 +100,8 @@ pub fn RequestBody::update(self : RequestBody, definition : Json) -> Unit {
         Some(Json::String(text)) =>
           self.urlencoded_value = if text.length() > 0 {
             Some(query_list(QueryParam::parse(text)))
+          } else if mode == "urlencoded" {
+            Some(query_list([]))
           } else {
             None
           }
@@ -101,6 +116,8 @@ pub fn RequestBody::update(self : RequestBody, definition : Json) -> Unit {
         Some(value) =>
           if @property.json_truthy(value) {
             self.urlencoded_value = Some(query_list([value]))
+          } else if mode == "urlencoded" {
+            self.urlencoded_value = Some(query_list([]))
           } else {
             self.urlencoded_value = None
           }
@@ -116,6 +133,8 @@ pub fn RequestBody::update(self : RequestBody, definition : Json) -> Unit {
         Some(value) =>
           if @property.json_truthy(value) {
             self.formdata_value = Some(form_list([value]))
+          } else if mode == "formdata" {
+            self.formdata_value = Some(form_list([]))
           } else {
             self.formdata_value = None
           }
@@ -125,19 +144,27 @@ pub fn RequestBody::update(self : RequestBody, definition : Json) -> Unit {
           let selected : Map[String, Json] = Map([])
           graphql.each(fn(key, value) { selected.set(key, value) })
           self.graphql_value = Some(Json::object(selected))
+          self.graphql_provided = true
         }
         Some(value) =>
           if @property.json_truthy(value) {
             self.graphql_value = Some(value)
+            self.graphql_provided = true
+          } else if mode == "graphql" {
+            self.graphql_value = Some(Json::object({}))
+            self.graphql_provided = false
           } else {
             self.graphql_value = None
+            self.graphql_provided = false
           }
-        None =>
+        None => {
           if mode == "graphql" {
             self.graphql_value = Some(Json::object({}))
           } else {
             self.graphql_value = None
           }
+          self.graphql_provided = false
+        }
       }
       self.file_value = match members.get("file") {
         Some(Json::String(src)) =>
@@ -199,6 +226,41 @@ pub fn RequestBody::set_parent(
   parent : &@property.PropertyOwner,
 ) -> Unit {
   @property.PropertyOwner::owner_set_parent(self, Some(parent))
+}
+
+///|
+pub fn RequestBody::meta(
+  self : RequestBody,
+  keys? : Array[String],
+) -> Map[String, Json] {
+  self.base.meta(keys?)
+}
+
+///|
+pub fn RequestBody::parent(self : RequestBody) -> &@property.PropertyOwner? {
+  self.base.parent()
+}
+
+///|
+pub fn RequestBody::for_each_parent(
+  self : RequestBody,
+  iterator : (&@property.PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  self.base.for_each_parent(iterator, with_root~)
+}
+
+///|
+pub fn RequestBody::find_in_parents(self : RequestBody, key : String) -> Json? {
+  self.base.find_in_parents(key)
+}
+
+///|
+pub fn RequestBody::find_parent_containing(
+  self : RequestBody,
+  predicate : (&@property.PropertyOwner) -> Bool,
+) -> &@property.PropertyOwner? {
+  self.base.find_parent_containing(predicate)
 }
 
 ///|
@@ -302,20 +364,27 @@ pub fn RequestBody::is_empty(self : RequestBody) -> Bool {
       }
     Some("file") =>
       match self.file_value {
-        Some(Json::Object(members)) =>
-          match (members.get("src"), members.get("content")) {
-            (Some(Json::String(src)), Some(Json::String(content))) =>
-              src.length() == 0 && content.length() == 0
-            (Some(Json::String(src)), _) => src.length() == 0
-            (_, Some(Json::String(content))) => content.length() == 0
-            (Some(Json::Null) | None, Some(Json::Null) | None) => true
-            _ => false
+        Some(Json::Object(members)) => {
+          let src_present = match members.get("src") {
+            Some(value) => @property.json_truthy(value)
+            None => false
           }
+          let content_present = match members.get("content") {
+            Some(value) => @property.json_truthy(value)
+            None => false
+          }
+          !(src_present || content_present)
+        }
         _ => true
       }
     Some("graphql") =>
       match self.graphql_value {
-        Some(Json::Object(members)) => members.length() == 0
+        Some(Json::Object(members)) =>
+          if self.graphql_provided {
+            false
+          } else {
+            members.length() == 0
+          }
         Some(Json::Null) | None => true
         _ => false
       }
@@ -328,6 +397,74 @@ pub fn RequestBody::to_json(self : RequestBody) -> Json {
   let fields : Map[String, Json] = Map([])
   match self.base.to_json() {
     Json::Object(members) => members.each(fn(k, v) { fields.set(k, v) })
+    _ => ()
+  }
+  match self.mode_value {
+    Some(mode) => fields.set("mode", Json::string(mode))
+    None => ()
+  }
+  match self.raw_value {
+    Some(value) => fields.set("raw", value)
+    None => ()
+  }
+  match self.mode_value {
+    None =>
+      match self.document_raw_value {
+        Some(value) => fields.set("raw", value)
+        None => ()
+      }
+    Some(_) => ()
+  }
+  match self.urlencoded_value {
+    Some(list) => fields.set("urlencoded", list.to_json())
+    None => ()
+  }
+  match self.formdata_value {
+    Some(list) => fields.set("formdata", list.to_json())
+    None => ()
+  }
+  match self.file_value {
+    Some(Json::Object(members)) => {
+      let copy : Map[String, Json] = Map([])
+      members.each(fn(key, value) {
+        if key != "content" ||
+          !@property.json_truthy(value) ||
+          value is Json::String(_) {
+          copy.set(key, value)
+        }
+      })
+      fields.set("file", Json::object(copy))
+    }
+    Some(value) => fields.set("file", value)
+    None => ()
+  }
+  match self.graphql_value {
+    Some(Json::Object(members)) => fields.set("graphql", Json::object(members))
+    Some(value) => fields.set("graphql", value)
+    None => ()
+  }
+  match self.options_value {
+    Some(value) => fields.set("options", value)
+    None => ()
+  }
+  match self.disabled_value {
+    Some(value) => fields.set("disabled", value)
+    None => ()
+  }
+  Json::object(fields)
+}
+
+///|
+/// Strict SDK projection. A body without a mode is empty even when a document
+/// preserves a raw sidecar; GraphQL extensions stay document-only.
+pub fn RequestBody::to_sdk_json(self : RequestBody) -> Json {
+  let fields : Map[String, Json] = Map([])
+  match self.base.to_json() {
+    Json::Object(members) =>
+      match members.get("_") {
+        Some(value) => fields.set("_", value)
+        None => ()
+      }
     _ => ()
   }
   match self.mode_value {
@@ -351,7 +488,8 @@ pub fn RequestBody::to_json(self : RequestBody) -> Json {
       let copy : Map[String, Json] = Map([])
       members.each(fn(key, value) {
         if key != "content" ||
-          (@property.json_truthy(value) && value is Json::String(_)) {
+          !@property.json_truthy(value) ||
+          value is Json::String(_) {
           copy.set(key, value)
         }
       })
@@ -361,7 +499,16 @@ pub fn RequestBody::to_json(self : RequestBody) -> Json {
     None => ()
   }
   match self.graphql_value {
-    Some(Json::Object(members)) => fields.set("graphql", Json::object(members))
+    Some(Json::Object(members)) => {
+      let selected : Map[String, Json] = Map([])
+      for key in ["query", "operationName", "variables"] {
+        match members.get(key) {
+          Some(value) => selected.set(key, value)
+          None => ()
+        }
+      }
+      fields.set("graphql", Json::object(selected))
+    }
     Some(value) => fields.set("graphql", value)
     None => ()
   }

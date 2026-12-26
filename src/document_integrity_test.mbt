@@ -143,6 +143,22 @@ test "document export preserves explicit nulls and description extensions" {
 }
 
 ///|
+test "document export preserves root underscore fields and stays stable" {
+  let source = integrity_read(
+    "{\"info\":{\"name\":\"Audit\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\",\"_postman_id\":\"c1\"},\"_rootTag\":\"r\",\"_\":{\"tag\":1},\"x-meta\":[null,\"⭐\"]}",
+  )
+  let first = @request.Collection::from_document_json(source).to_document_json()
+  assert_eq(integrity_text(first, "_rootTag"), Some("r"))
+  assert_eq(
+    integrity_field(first, "_"),
+    Some(Json::object({ "tag": Json::number(1) })),
+  )
+  assert_eq(integrity_field(first, "x-meta"), integrity_field(source, "x-meta"))
+  let second = @request.Collection::from_document_json(first).to_document_json()
+  assert_eq(second, first)
+}
+
+///|
 test "response metadata and null header survive two document exports" {
   let first = @request.Response::new(
     integrity_read(
@@ -189,6 +205,22 @@ test "response MIME irregular hal filename and application ogg match upstream" {
 }
 
 ///|
+test "response MIME pdf and html match upstream content info" {
+  let pdf = integrity_content_info("application/pdf")
+  assert_eq(pdf.mime_type, Some("embed"))
+  assert_eq(pdf.mime_format, Some("pdf"))
+  assert_eq(pdf.file_extension, Some("pdf"))
+  assert_eq(pdf.file_name, Some("response.pdf"))
+  assert_eq(pdf.charset, Some("utf8"))
+  let html = integrity_content_info("text/html; charset=UTF-8")
+  assert_eq(html.mime_type, Some("text"))
+  assert_eq(html.mime_format, Some("html"))
+  assert_eq(html.file_extension, Some("html"))
+  assert_eq(html.file_name, Some("response.html"))
+  assert_eq(html.charset, Some("utf8"))
+}
+
+///|
 test "non-finite numeric conversion emits JSON null instead of a NaN string" {
   let variable = @variable.Variable::new(
     Some(
@@ -198,6 +230,22 @@ test "non-finite numeric conversion emits JSON null instead of a NaN string" {
     ),
   )
   assert_eq(integrity_field(variable.to_json(), "value"), Some(Json::null()))
+}
+
+///|
+test "number variable explicit null survives the document chain" {
+  let source = integrity_read(
+    "{\"info\":{\"name\":\"Audit\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\",\"_postman_id\":\"c1\"},\"item\":[],\"variable\":[{\"key\":\"n\",\"type\":\"number\",\"value\":\"not-a-number\"}]}",
+  )
+  let first_collection = @request.Collection::from_document_json(source)
+  let first = first_collection.to_document_json()
+  let first_variable = first_collection.variables().one("n").unwrap()
+  assert_eq(first_variable.to_string(), "NaN")
+  let second_collection = @request.Collection::from_document_json(first)
+  let second_variable = second_collection.variables().one("n").unwrap()
+  assert_eq(second_variable.to_string(), "0")
+  assert_eq(second_variable.raw(), @variable.Value(Json::null()))
+  assert_eq(second_collection.to_document_json(), first)
 }
 
 ///|

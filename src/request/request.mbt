@@ -16,6 +16,8 @@ pub struct Request {
   mut auth_value : RequestAuth?
   mut proxy_value : ProxyConfig?
   mut certificate_value : Certificate?
+  mut proxy_null : Bool
+  mut certificate_null : Bool
 }
 
 ///|
@@ -45,6 +47,8 @@ pub fn Request::new(definition : Json) -> Request {
     auth_value: None,
     proxy_value: None,
     certificate_value: None,
+    proxy_null: false,
+    certificate_null: false,
   }
   @property.PropertyOwner::owner_set_parent(request.url_value, Some(request))
   request.headers_value = match normalized {
@@ -98,41 +102,45 @@ pub fn Request::update(self : Request, definition : Json) -> Unit {
         }
       }
       if members.contains("body") {
-        self.body_value = match members.get("body") {
-          Some(Json::Null) => None
-          Some(value) => Some(RequestBody::new(value))
-          None => None
-        }
+        self.body_value = Some(
+          RequestBody::new(members.get("body").unwrap_or(Json::null())),
+        )
       }
       match self.body_value {
         Some(body) => body.set_parent(self)
         None => ()
       }
-      if members.contains("auth") {
-        self.auth_value = match members.get("auth") {
-          Some(value) if @property.json_truthy(value) =>
-            Some(RequestAuth::new(value, parent=self))
-          _ => None
-        }
+      match members.get("auth") {
+        Some(value) if @property.json_truthy(value) =>
+          self.auth_value = Some(RequestAuth::new(value, parent=self))
+        _ => ()
       }
       if members.contains("proxy") {
-        self.proxy_value = match members.get("proxy") {
+        match members.get("proxy") {
           Some(value) if @property.json_truthy(value) => {
             let proxy = ProxyConfig::new(value)
             proxy.set_parent(self)
-            Some(proxy)
+            self.proxy_value = Some(proxy)
+            self.proxy_null = false
           }
-          _ => None
+          _ => {
+            self.proxy_value = None
+            self.proxy_null = true
+          }
         }
       }
       if members.contains("certificate") {
-        self.certificate_value = match members.get("certificate") {
+        match members.get("certificate") {
           Some(value) if @property.json_truthy(value) => {
             let certificate = Certificate::new(value)
             certificate.set_parent(self)
-            Some(certificate)
+            self.certificate_value = Some(certificate)
+            self.certificate_null = false
           }
-          _ => None
+          _ => {
+            self.certificate_value = None
+            self.certificate_null = true
+          }
         }
       }
     }
@@ -259,6 +267,16 @@ pub fn Request::for_each_header(
 }
 
 ///|
+pub fn Request::for_each_header_with_context(
+  self : Request,
+  callback : (Header, Request) -> Unit,
+) -> Unit {
+  for header in self.headers_value.all() {
+    callback(header, self)
+  }
+}
+
+///|
 pub fn Request::add_header(self : Request, definition : Json) -> Unit {
   match definition {
     Json::Null => ()
@@ -293,15 +311,34 @@ pub fn Request::remove_header(
 }
 
 ///|
+
+///|
+pub fn Request::remove_header_value(
+  self : Request,
+  header : Header,
+  ignore_case~ : Bool = false,
+) -> Unit {
+  self.remove_header(header.key(), ignore_case~)
+}
+
+///|
 pub fn Request::upsert_header(self : Request, definition : Json) -> Unit {
   match definition {
     Json::Object(members) =>
-      match (members.get("key"), members.get("value")) {
-        (Some(Json::String(key)), Some(value)) if key.length() > 0 =>
-          match self.headers_value.one(key) {
-            Some(existing) => existing.set_value(Some(value))
+      match members.get("key") {
+        Some(Json::String(key)) if key.length() > 0 => {
+          let mut existing : Header? = None
+          for header in self.headers_value.all() {
+            if header.key() == key {
+              existing = Some(header)
+              break
+            }
+          }
+          match existing {
+            Some(header) => header.set_value(members.get("value"))
             None => self.headers_value.add(Header::new(definition))
           }
+        }
         _ => ()
       }
     _ => ()
@@ -385,6 +422,67 @@ fn utf8_length_request(text : String) -> Int32 {
 }
 
 ///|
+pub fn Request::describe(
+  self : Request,
+  content : String,
+  type_? : String,
+) -> Unit {
+  self.property.describe(content, type_?)
+}
+
+///|
+pub fn Request::describe_json(
+  self : Request,
+  definition : Json,
+  type_? : String,
+) -> Unit {
+  self.property.describe_json(definition, type_?)
+}
+
+///|
+pub fn Request::meta(
+  self : Request,
+  keys? : Array[String],
+) -> Map[String, Json] {
+  self.property.meta(keys?)
+}
+
+///|
+pub fn Request::parent(self : Request) -> &@property.PropertyOwner? {
+  self.property.parent()
+}
+
+///|
+pub fn Request::set_parent(
+  self : Request,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  self.property.set_parent(parent)
+}
+
+///|
+pub fn Request::for_each_parent(
+  self : Request,
+  iterator : (&@property.PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  self.property.for_each_parent(iterator, with_root~)
+}
+
+///|
+pub fn Request::find_in_parents(self : Request, key : String) -> Json? {
+  self.property.find_in_parents(key)
+}
+
+///|
+pub fn Request::find_parent_containing(
+  self : Request,
+  predicate : (&@property.PropertyOwner) -> Bool,
+) -> &@property.PropertyOwner? {
+  self.property.find_parent_containing(predicate)
+}
+
+///|
 pub fn Request::clone(self : Request) -> Request {
   Request::new(self.to_json())
 }
@@ -418,35 +516,66 @@ pub fn Request::to_json(self : Request) -> Json {
   }
   match self.proxy_value {
     Some(proxy) => fields.set("proxy", proxy.to_json())
-    None => ()
+    None => if self.proxy_null { fields.set("proxy", Json::null()) }
   }
   match self.certificate_value {
     Some(certificate) => fields.set("certificate", certificate.to_json())
-    None => ()
+    None => if self.certificate_null { fields.set("certificate", Json::null()) }
   }
   Json::object(fields)
 }
 
 ///|
 pub fn Request::to_sdk_json(self : Request) -> Json {
-  self.to_json()
+  let fields : Map[String, Json] = Map([])
+  match self.property.to_json() {
+    Json::Object(members) =>
+      members.each(fn(key, value) {
+        if ["id", "name", "disabled", "description", "_"].contains(key) {
+          fields.set(key, value)
+        }
+      })
+    _ => ()
+  }
+  fields.set("url", self.url_value.to_sdk_json())
+  fields.set("method", Json::string(self.method_value))
+  if self.headers_value.count() > 0 {
+    fields.set("header", self.headers_value.to_json())
+  }
+  match self.body_value {
+    Some(body) => fields.set("body", body.to_sdk_json())
+    None => ()
+  }
+  match self.auth_value {
+    Some(auth) => fields.set("auth", auth.to_json())
+    None => ()
+  }
+  match self.proxy_value {
+    Some(proxy) => fields.set("proxy", proxy.to_json())
+    None => if self.proxy_null { fields.set("proxy", Json::null()) }
+  }
+  match self.certificate_value {
+    Some(certificate) => fields.set("certificate", certificate.to_json())
+    None => if self.certificate_null { fields.set("certificate", Json::null()) }
+  }
+  Json::object(fields)
 }
 
 ///|
 pub fn Request::to_document_json(self : Request) -> Json {
-  let result = self.to_sdk_json()
+  let result = self.to_json()
   match (result, self.property.field("auth")) {
     (Json::Object(fields), Some(Json::Null)) if self.auth_value is None =>
       fields.set("auth", Json::null())
     _ => ()
   }
-  match (result, self.property.field("body")) {
-    (Json::Object(fields), Some(Json::Null)) => fields.set("body", Json::null())
-    _ => ()
-  }
   match (result, self.body_value) {
     (Json::Object(fields), Some(body)) =>
       fields.set("body", body.to_document_json())
+    _ => ()
+  }
+  match (result, self.property.field("body")) {
+    (Json::Object(fields), Some(Json::Null)) => fields.set("body", Json::null())
     _ => ()
   }
   result
@@ -509,4 +638,29 @@ pub impl @property.PropertyOwner for Request with fn owner_remove_member(
   target,
 ) {
   @property.PropertyOwner::owner_remove_member(self.property, target)
+}
+
+///|
+/// Resolves the current full Request model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn Request::to_object_resolved(
+  self : Request,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn Request::find_substitutions(self : Request) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

@@ -26,12 +26,16 @@ pub struct VariableScope {
 pub fn VariableScope::new(
   definition? : Json,
   layers? : Array[VariableList],
+  id_source? : @property.IdSource,
 ) -> VariableScope raise @property.PropertyError {
-  let id_source = @property.IdSource::from_seed(@property.next_uid())
+  let source = match id_source {
+    Some(value) => value
+    None => @property.IdSource::random()
+  }
   let property = @property.Property::new_with_options(
     definition,
     true,
-    Some(id_source),
+    Some(source),
   )
   let values = match definition {
     Some(Json::Array(definitions)) => VariableList::new(values=definitions)
@@ -228,24 +232,42 @@ pub fn VariableScope::clear(self : VariableScope) -> Unit {
 }
 
 ///|
-pub fn VariableScope::replace_in(self : VariableScope, value : Json) -> Json {
+pub fn VariableScope::replace_in(
+  self : VariableScope,
+  value : Json,
+  dynamics? : @property.DynamicVariables,
+) -> Json {
   let sources : Array[&@property.VariableSource] = [self.values]
   for layer in self.layers {
     sources.push(layer)
   }
-  @property.replace_substitutions_in(value, sources)
+  match value {
+    Json::String(_) | Json::Array(_) => {
+      let wrapped = @property.replace_substitutions_in(
+        Json::object({ "template": value }),
+        sources,
+        dynamics?,
+      )
+      match wrapped {
+        Json::Object(fields) => fields.get("template").unwrap_or(value)
+        _ => value
+      }
+    }
+    _ => @property.replace_substitutions_in(value, sources, dynamics?)
+  }
 }
 
 ///|
 pub fn VariableScope::replace_text(
   self : VariableScope,
   text : String,
+  dynamics? : @property.DynamicVariables,
 ) -> String {
   let sources : Array[&@property.VariableSource] = [self.values]
   for layer in self.layers {
     sources.push(layer)
   }
-  @property.replace_substitutions(text, sources)
+  @property.replace_substitutions(text, sources, dynamics?)
 }
 
 ///|
@@ -420,4 +442,29 @@ pub impl @property.PropertyOwner for VariableScope with fn owner_remove_member(
   target,
 ) {
   @property.PropertyOwner::owner_remove_member(self.property, target)
+}
+
+///|
+/// Resolves the current full VariableScope model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn VariableScope::to_object_resolved(
+  self : VariableScope,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn VariableScope::find_substitutions(self : VariableScope) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

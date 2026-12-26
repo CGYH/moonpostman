@@ -168,7 +168,7 @@ test "header list loads strings objects and plain object values" {
 }
 
 ///|
-test "header parse unfolds continuation and ignores malformed lines" {
+test "header parse keeps first line and ignores folded continuation" {
   let parsed = @request.Header::parse(
     "X-Long: first\r\n second\r\n\tthird\r\n: no-key\r\nBad Key: value\r\nNoColon\r\nX-Empty:   \r\n",
   )
@@ -177,7 +177,7 @@ test "header parse unfolds continuation and ignores malformed lines" {
     parsed[0],
     Json::object({
       "key": Json::string("X-Long"),
-      "value": Json::string("first second\tthird"),
+      "value": Json::string("first"),
     }),
   )
   assert_eq(
@@ -198,4 +198,59 @@ test "header unparse handles empty list and utf16 content size" {
   ])
   assert_eq(unicode.to_string(), "X-Test: 郵差\r\n")
   assert_eq(unicode.content_size(), 12)
+}
+
+///|
+test "header string constructor create update and single unparse match sdk" {
+  let constructed = @request.Header::new(Json::string("X-Test: a:b:c"))
+  assert_eq(constructed.key(), "X-Test")
+  assert_eq(constructed.value(), Some(Json::string("a:b:c")))
+  assert_eq(constructed.to_string(), "X-Test: a:b:c")
+  assert_eq(@request.Header::unparse_single(constructed), "X-Test: a:b:c")
+  let named = @request.Header::create(
+    Json::string("Mon, 25 Jul 2016 13:11:41 GMT"),
+    name="Date",
+  )
+  assert_eq(named.key(), "Date")
+  assert_eq(named.value(), Some(Json::string("Mon, 25 Jul 2016 13:11:41 GMT")))
+  assert_eq(
+    @request.Header::create(Json::string("name:value")).to_string(),
+    "name: value",
+  )
+  constructed.update(Json::string("Y: w"))
+  assert_eq(constructed.key(), "")
+  assert_eq(constructed.value(), Some(Json::string("")))
+  let folded = @request.Header::parse("X: first\r\n second\r\nY: z")
+  assert_eq(folded.length(), 2)
+  assert_eq(
+    folded[0],
+    Json::object({ "key": Json::string("X"), "value": Json::string("first") }),
+  )
+  assert_eq(
+    folded[1],
+    Json::object({ "key": Json::string("Y"), "value": Json::string("z") }),
+  )
+  let without_value = @request.Header::parse_single("X-Test")
+  assert_eq(without_value.get("key"), Some(Json::string("X-Test")))
+  assert_eq(without_value.get("value"), Some(Json::string("")))
+}
+
+///|
+test "header description metadata and parent helpers share the property base" {
+  let header = @request.Header::new(
+    Json::object({ "key": Json::string("X"), "value": Json::string("1") }),
+  )
+  header.describe("updated", type_="text/plain")
+  match @property.json_object_get(header.to_json(), "description") {
+    Some(Json::Object(fields)) => {
+      assert_eq(fields.get("content"), Some(Json::string("updated")))
+      assert_eq(fields.get("type"), Some(Json::string("text/plain")))
+    }
+    _ => abort("header description must serialize")
+  }
+  assert_eq(header.meta(keys=["missing"]).length(), 0)
+  let list = @request.HeaderList::new()
+  header.set_parent(list)
+  assert_true(header.parent() is Some(_))
+  assert_true(header.find_parent_containing(fn(_owner) { true }) is Some(_))
 }

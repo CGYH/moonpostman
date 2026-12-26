@@ -428,6 +428,15 @@ test "Property findSubstitutions handles shared containers once" {
 }
 
 ///|
+test "V5 findSubstitutions handles cyclic container without looping" {
+  let members : Map[String, Json] = Map([])
+  members.set("x", Json::string("{{a}}"))
+  let cyclic = Json::object(members)
+  members.set("self", cyclic)
+  assert_eq(@property.find_substitutions(cyclic), ["a"])
+}
+
+///|
 test "Property instance findSubstitutions covers the whole JSON" {
   let property = @property.Property::new(
     Some(
@@ -823,4 +832,715 @@ test "Property toObjectResolved keeps the property unchanged when dropping a var
   assert_eq(object_text(resolved, "url"), "resolved")
   assert_false(@property.json_object_has(resolved, "variable"))
   assert_true(@property.json_object_has(property.to_json(), "variable"))
+}
+
+///|
+test "IdSource random produces version four identifiers and keeps deterministic seeds" {
+  let source = @property.IdSource::random()
+  let first = source.next()
+  let second = source.next()
+  assert_eq(first.length(), 36)
+  assert_eq(first[14:15].to_owned(), "4")
+  assert_true(["8", "9", "a", "b"].contains(first[19:20].to_owned()))
+  assert_true(first != second)
+  let seeded = @property.IdSource::from_seed(9)
+  let seeded_first = seeded.next()
+  let seeded_second = seeded.next()
+  assert_eq(seeded_first, "00000000-0000-4000-8000-00000000000a")
+  assert_eq(seeded_second, "00000000-0000-4000-8000-00000000000b")
+}
+
+///|
+test "empty id and empty meta id fall back to generation" {
+  let source = @property.IdSource::from_seed(20)
+  let property = @property.Property::new_with_options(
+    Some(
+      Json::object({
+        "id": Json::string(""),
+        "_postman_id": Json::string(""),
+        "name": Json::string("empty ids"),
+      }),
+    ),
+    true,
+    Some(source),
+  ) catch {
+    _ => abort("expected empty ids to fall back")
+  }
+  assert_eq(property.id(), Some("00000000-0000-4000-8000-000000000015"))
+}
+
+///|
+test "Property resolves info, root id, metadata and explicit underscore containers in order" {
+  let info_property = @property.Property::new(
+    Some(
+      Json::object({
+        "id": Json::string("root-id"),
+        "name": Json::string("root-name"),
+        "info": Json::object({
+          "name": Json::string("info-name"),
+          "_": Json::object({ "postman_id": Json::string("info-meta-id") }),
+        }),
+      }),
+    ),
+  )
+  assert_eq(info_property.id(), Some("info-meta-id"))
+  assert_eq(info_property.name(), Some("info-name"))
+  assert_eq(
+    info_property.meta().get("postman_id"),
+    Some(Json::string("info-meta-id")),
+  )
+  let root_meta = @property.Property::new(
+    Some(
+      Json::object({
+        "_": Json::object({
+          "postman_id": Json::string("root-meta-id"),
+          "private": Json::string("kept"),
+        }),
+      }),
+    ),
+  )
+  assert_eq(root_meta.id(), Some("root-meta-id"))
+  assert_eq(root_meta.meta().get("private"), Some(Json::string("kept")))
+  let root_only = @property.Property::new(
+    Some(
+      Json::object({
+        "id": Json::string("root-id"),
+        "name": Json::string("root-name"),
+        "_postman_id": Json::string("top-meta-id"),
+      }),
+    ),
+  )
+  assert_eq(root_only.id(), Some("root-id"))
+  assert_eq(root_only.name(), Some("root-name"))
+  assert_eq(
+    root_only.meta().get("postman_id"),
+    Some(Json::string("top-meta-id")),
+  )
+}
+
+///|
+test "Property name and id can be removed without regeneration or resurrection" {
+  let property = @property.Property::new(
+    Some(
+      Json::object({
+        "id": Json::string("keep-id"),
+        "name": Json::string("keep-name"),
+        "x-extension": Json::string("kept"),
+      }),
+    ),
+  )
+  property.set_name(None)
+  property.set_id(None)
+  let json = property.to_json()
+  assert_false(@property.json_object_has(json, "name"))
+  assert_false(@property.json_object_has(json, "id"))
+  assert_eq(
+    @property.json_object_get(json, "x-extension"),
+    Some(Json::string("kept")),
+  )
+  assert_eq(property.to_json(), json)
+  property.set_name(Some("renamed"))
+  property.set_id(Some("new-id"))
+  let renamed = property.to_json()
+  assert_eq(
+    @property.json_object_get(renamed, "name"),
+    Some(Json::string("renamed")),
+  )
+  assert_eq(
+    @property.json_object_get(renamed, "id"),
+    Some(Json::string("new-id")),
+  )
+}
+
+///|
+test "Property describe_json updates objects, empty content, non-string content and extensions" {
+  let property = @property.Property::new(
+    Some(Json::object({ "description": Json::string("initial") })),
+  )
+  property.describe_json(
+    Json::object({
+      "content": Json::string("updated"),
+      "type": Json::string("text/html"),
+      "x-extra": Json::number(1),
+    }),
+  )
+  assert_eq(property.description_content(), Some("updated"))
+  assert_eq(property.description_type(), Some("text/html"))
+  match property.description_json() {
+    Some(Json::Object(fields)) => {
+      assert_eq(fields.get("content"), Some(Json::string("updated")))
+      assert_eq(fields.get("type"), Some(Json::string("text/html")))
+      assert_eq(fields.get("x-extra"), Some(Json::number(1)))
+    }
+    _ => abort("expected description object")
+  }
+  property.describe("plain-text")
+  assert_eq(property.description_content(), Some("plain-text"))
+  assert_eq(property.description_type(), Some("text/plain"))
+  match property.to_json() {
+    Json::Object(fields) =>
+      match fields.get("description") {
+        Some(Json::Object(description)) => {
+          assert_eq(
+            description.get("content"),
+            Some(Json::string("plain-text")),
+          )
+          assert_eq(description.get("type"), Some(Json::string("text/plain")))
+        }
+        _ => abort("expected outer description object")
+      }
+    _ => abort("expected property object")
+  }
+  let empty = @property.Property::new(
+    Some(
+      Json::object({
+        "description": Json::object({
+          "content": Json::string(""),
+          "type": Json::string(""),
+        }),
+      }),
+    ),
+  )
+  assert_eq(empty.description_content(), Some(""))
+  assert_eq(empty.description_type(), Some("text/plain"))
+  let non_string = @property.Property::new(
+    Some(
+      Json::object({
+        "description": Json::object({
+          "content": Json::number(42),
+          "type": Json::string("text/plain"),
+        }),
+      }),
+    ),
+  )
+  assert_eq(non_string.description_content(), None)
+  assert_eq(non_string.description_content_json(), Some(Json::number(42)))
+  property.describe_json(Json::object({ "content": Json::null() }))
+  assert_eq(property.description_content(), None)
+  assert_eq(property.description_content_json(), Some(Json::null()))
+  assert_eq(property.description_type(), Some("text/plain"))
+}
+
+///|
+test "dynamic faker all 118 keys resolve with domain checks" {
+  let keys = @property.DynamicVariables::keys()
+  assert_eq(keys.length(), 118)
+  for index, key in keys {
+    for other in 0..<index {
+      assert_true(keys[other] != key, msg="duplicate key " + key)
+    }
+  }
+  let dynamic = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.37 },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  for key in keys {
+    match dynamic.lookup(key) {
+      Some(value) => assert_true(value.length() > 0, msg="empty value " + key)
+      None => abort("missing dynamic key " + key)
+    }
+  }
+  assert_true(dynamic.lookup("$notADynamicKey") is None)
+  let phone = dynamic.lookup("$randomPhoneNumber").unwrap()
+  let phone_parts = phone.split("-").to_array()
+  assert_eq(phone_parts.length(), 3)
+  assert_eq(phone_parts[0].to_owned().length(), 3)
+  assert_eq(phone_parts[1].to_owned().length(), 3)
+  assert_eq(phone_parts[2].to_owned().length(), 4)
+  let ext = dynamic.lookup("$randomPhoneNumberExt").unwrap()
+  let ext_parts = ext.split("-").to_array()
+  assert_eq(ext_parts.length(), 4)
+  let prefix = ext_parts[0].to_owned()
+  assert_true(prefix.length() >= 1 && prefix.length() <= 2)
+  let words = dynamic.lookup("$randomWords").unwrap()
+  let word_count = words.split(" ").to_array().length()
+  assert_true(word_count >= 2 && word_count <= 5)
+  let locales = @property.DynamicVariables::locales()
+  assert_eq(locales.length(), 128)
+  assert_true(locales.contains("fil") && locales.contains("ceb"))
+  let locale = dynamic.lookup("$randomLocale").unwrap()
+  assert_true(locales.contains(locale))
+  assert_true(dynamic.lookup("$randomEmail").unwrap().contains("@"))
+  assert_true(
+    dynamic.lookup("$randomExampleEmail").unwrap().contains("example."),
+  )
+  assert_true(dynamic.lookup("$randomIP").unwrap().contains("."))
+  assert_true(dynamic.lookup("$randomIPV6").unwrap().contains(":"))
+  assert_eq(
+    dynamic.lookup("$randomMACAddress").unwrap().split(":").to_array().length(),
+    6,
+  )
+  assert_true(dynamic.lookup("$randomHexColor").unwrap().has_prefix("#"))
+  assert_eq(dynamic.lookup("$randomHexColor").unwrap().length(), 7)
+  assert_true(dynamic.lookup("$randomImageUrl").unwrap().has_prefix("http"))
+  let data_uri = dynamic.lookup("$randomImageDataUri").unwrap()
+  assert_true(data_uri.has_prefix("data:image/svg+xml"))
+  assert_true(
+    data_uri.contains("width%3D%22") && data_uri.contains("height%3D%22"),
+  )
+  assert_true(dynamic.lookup("$randomLatitude").unwrap().contains("."))
+  assert_true(dynamic.lookup("$randomLongitude").unwrap().contains("."))
+  assert_eq(
+    dynamic.lookup("$randomBoolean"),
+    Some("false"),
+    msg="false must not be dropped",
+  )
+  let semver = dynamic.lookup("$randomSemver").unwrap()
+  let semver_parts = semver.split(".").to_array()
+  assert_eq(semver_parts.length(), 3)
+  for part in semver_parts {
+    let text = part.to_owned()
+    assert_true(text.length() > 0)
+    for ch in text {
+      assert_true(ch >= '0' && ch <= '9')
+    }
+  }
+  let fixed = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.5 },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  assert_true(fixed.lookup("$randomDatePast").unwrap().contains("GMT+0000"))
+  assert_true(fixed.lookup("$randomDateFuture").unwrap().contains("GMT+0000"))
+  assert_true(fixed.lookup("$randomDateRecent").unwrap().contains("GMT+0000"))
+  assert_true(fixed.lookup("$randomDatePast").unwrap().contains("1969"))
+  assert_true(fixed.lookup("$randomDateFuture").unwrap().contains("1970"))
+  let true_dynamic = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.99 },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  assert_eq(true_dynamic.lookup("$randomBoolean"), Some("true"))
+}
+
+///|
+test "dynamic faker source call counts and avatar variants" {
+  let random_calls = [0]
+  let uuid_calls = [0]
+  let dynamic = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() {
+      random_calls[0] += 1
+      0.37
+    },
+    fn() {
+      uuid_calls[0] += 1
+      "00000000-0000-4000-8000-000000000001"
+    },
+  )
+  let _ = dynamic.lookup("$randomPhoneNumber")
+  assert_eq(random_calls[0], 1)
+  let _ = dynamic.lookup("$randomSemver")
+  assert_eq(random_calls[0], 4)
+  let _ = dynamic.lookup("$randomDatePast")
+  assert_eq(random_calls[0], 5)
+  let _ = dynamic.lookup("$randomBoolean")
+  assert_eq(random_calls[0], 6)
+  let _ = dynamic.lookup("$randomUUID")
+  assert_eq(random_calls[0], 6)
+  assert_eq(uuid_calls[0], 1)
+  let _ = dynamic.lookup("$randomImageDataUri")
+  assert_eq(random_calls[0], 11)
+  let _ = dynamic.lookup("$randomAvatarImage")
+  assert_eq(random_calls[0], 13)
+  let cloudflare = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.2 },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  assert_true(
+    cloudflare
+    .lookup("$randomAvatarImage")
+    .unwrap()
+    .has_prefix("https://cloudflare-ipfs.com/"),
+  )
+  let github = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.8 },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  assert_true(
+    github
+    .lookup("$randomAvatarImage")
+    .unwrap()
+    .has_prefix("https://avatars.githubusercontent.com/u/"),
+  )
+}
+
+///|
+test "V5 replacement scalar null array object and root differences" {
+  let plain = @property.VariableSnapshot::from_pairs([
+    ("a", Json::array([Json::number(1), Json::number(2)])),
+    ("b", Json::object({ "id": Json::number(1) })),
+    ("c", Json::null()),
+    ("z", Json::number(0)),
+    ("f", Json::boolean(false)),
+    ("e", Json::string("")),
+  ])
+  let sources : Array[&@property.VariableSource] = [plain]
+  assert_eq(
+    @property.replace_substitutions(
+      "{{a}}|{{b}}|{{c}}|{{z}}|{{f}}|{{e}}|{{missing}}", sources,
+    ),
+    "1,2|[object Object]|{{c}}|0|false||{{missing}}",
+  )
+  let root_string = Json::string("{{a}}")
+  assert_eq(
+    @property.replace_substitutions_in(root_string, sources),
+    root_string,
+    msg="root string unchanged by replaceSubstitutionsIn",
+  )
+  let root_array = @property.replace_substitutions_in(
+    Json::array([
+      Json::number(7),
+      Json::string("{{a}}"),
+      Json::object({
+        "x": Json::number(7),
+        "y": Json::string("{{z}}"),
+        "nested": Json::array([Json::string("{{b}}")]),
+      }),
+    ]),
+    sources,
+  )
+  assert_eq(
+    root_array,
+    Json::object({
+      "0": Json::number(7),
+      "1": Json::string("1,2"),
+      "2": Json::object({
+        "x": Json::number(7),
+        "y": Json::string("0"),
+        "nested": Json::array([Json::string("[object Object]")]),
+      }),
+    }),
+    msg="root array becomes numeric-key object; nested arrays stay arrays",
+  )
+  let original = Json::object({
+    "a": Json::string("{{a}}"),
+    "nested": Json::array([Json::string("{{a}}")]),
+  })
+  let resolved = @property.replace_substitutions_in(original, sources)
+  assert_eq(
+    resolved,
+    Json::object({
+      "a": Json::string("1,2"),
+      "nested": Json::array([Json::string("1,2")]),
+    }),
+  )
+  assert_eq(
+    @property.json_object_get(original, "a"),
+    Some(Json::string("{{a}}")),
+    msg="source object not mutated",
+  )
+  assert_eq(
+    @property.json_object_get(
+      @property.json_object_get(original, "nested").unwrap(),
+      "0",
+    ),
+    None,
+  )
+  assert_eq(@property.replace_substitutions("{{a}}", sources), "1,2")
+  assert_eq(
+    @property.replace_substitutions("{{c}}", sources),
+    "{{c}}",
+    msg="plain snapshot null is unresolved",
+  )
+}
+
+///|
+test "V5 token edge cases chains cycles and find first order" {
+  let variables = @property.VariableSnapshot::from_pairs([
+    ("a", Json::string("A")),
+    ("Case", Json::string("upper")),
+    ("a/b", Json::string("slash")),
+    ("a\\b", Json::string("back")),
+    ("", Json::string("empty")),
+    (" ", Json::string("space")),
+    ("b", Json::string("B")),
+    ("self", Json::string("x{{self}}")),
+  ])
+  let sources : Array[&@property.VariableSource] = [variables]
+  let cases : Array[(String, String)] = [
+    ("{{}}", "empty"),
+    ("{{ }}", "space"),
+    ("{{Case}}", "upper"),
+    ("{{a/b}}", "slash"),
+    ("{{a\\b}}", "back"),
+    ("{{a}}{{a}}", "AA"),
+    ("{{a{{b}}}}", "{{aB}}"),
+    ("{{a", "{{a"),
+    ("a}}", "a}}"),
+    ("{{missing}}", "{{missing}}"),
+    ("{{self}}", "xxxxxxxxxxxxxxxxxxx{{self}}"),
+    ("{{a}}{{a/b}}", "Aslash"),
+    ("{{Case}} {{case}}", "upper {{case}}"),
+  ]
+  for pair in cases {
+    assert_eq(
+      @property.replace_substitutions(pair.0, sources),
+      pair.1,
+      msg=pair.0,
+    )
+  }
+  for count in [18, 19, 20] {
+    let pairs : Array[(String, Json)] = []
+    for index in 1..<=count {
+      let value = if index == count {
+        "done"
+      } else {
+        "{{v" + (index + 1).to_string() + "}}"
+      }
+      pairs.push(("v" + index.to_string(), Json::string(value)))
+    }
+    let chain = @property.VariableSnapshot::from_pairs(pairs)
+    let chain_sources : Array[&@property.VariableSource] = [chain]
+    assert_eq(
+      @property.replace_substitutions("{{v1}}", chain_sources),
+      if count >= 20 {
+        "{{v20}}"
+      } else {
+        "done"
+      },
+      msg="chain " + count.to_string(),
+    )
+  }
+  let cycle = @property.VariableSnapshot::from_pairs([
+    ("a", Json::string("{{b}}")),
+    ("b", Json::string("{{a}}")),
+  ])
+  let cycle_sources : Array[&@property.VariableSource] = [cycle]
+  assert_eq(
+    @property.replace_substitutions("{{a}}", cycle_sources),
+    "{{b}}",
+    msg="two-variable cycle stops at pass limit",
+  )
+  let found = @property.find_substitutions(
+    Json::object({
+      "a": Json::string("{{x}} {{y}}"),
+      "b": Json::array([
+        Json::string("{{x}}"),
+        Json::string("{{z}}"),
+        Json::number(3),
+      ]),
+      "c": Json::string("{{y}}"),
+    }),
+  )
+  assert_eq(found, ["x", "y", "z"])
+}
+
+///|
+test "V5 all 118 dynamic keys through public replace path" {
+  let dynamic = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.37 },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  for key in @property.DynamicVariables::keys() {
+    let token = "{{" + key + "}}"
+    let resolved = @property.replace_substitutions(token, [], dynamics=dynamic)
+    assert_eq(resolved, dynamic.lookup(key).unwrap(), msg=key)
+  }
+  assert_eq(
+    @property.replace_substitutions("{{$randomCity}}", [], dynamics=dynamic),
+    dynamic.lookup("$randomCity").unwrap(),
+  )
+}
+
+///|
+test "dynamic faker overrides disabled unknown repeat evaluation and document regression" {
+  let random_calls = [0]
+  let dynamic = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() {
+      random_calls[0] += 1
+      0.37
+    },
+    fn() { "00000000-0000-4000-8000-000000000001" },
+  )
+  let override_sources : Array[&@property.VariableSource] = [
+    @property.VariableSnapshot::from_pairs([
+      ("$randomCity", Json::string("override city")),
+    ]),
+  ]
+  assert_eq(
+    @property.replace_substitutions(
+      "{{$randomCity}}",
+      override_sources,
+      dynamics=dynamic,
+    ),
+    "override city",
+  )
+  assert_eq(random_calls[0], 0, msg="override must not call generator")
+  assert_eq(
+    @property.replace_substitutions("{{$randomCity}}", [], dynamics=dynamic),
+    dynamic.lookup("$randomCity").unwrap(),
+  )
+  assert_eq(random_calls[0], 2)
+  assert_eq(
+    @property.replace_substitutions(
+      "{{$randomCity}}/{{$randomCity}}",
+      [],
+      dynamics=dynamic,
+    )
+    .split("/")
+    .to_array()
+    .length(),
+    2,
+    msg="repeated token evaluated twice",
+  )
+  assert_eq(
+    @property.replace_substitutions("{{$notADynamic}}", [], dynamics=dynamic),
+    "{{$notADynamic}}",
+    msg="unknown dynamic remains unresolved",
+  )
+  assert_eq(@property.find_substitutions(Json::string("{{$randomCity}}")), [
+    "$randomCity",
+  ])
+  let words = @property.replace_substitutions(
+    "{{$randomWords}}",
+    [],
+    dynamics=@property.DynamicVariables::with_generators(
+      fn() { 0L },
+      fn() { 0.0 },
+      fn() { "00000000-0000-4000-8000-000000000001" },
+    ),
+  )
+  let count = words.split(" ").to_array().length()
+  assert_true(count >= 2 && count <= 5, msg="pool selection uses injected unit")
+}
+
+///|
+test "default dynamic variables round timestamp and iso time" {
+  let cases : Array[(Int64, String)] = [
+    (1499L, "1"),
+    (1500L, "2"),
+    (1999L, "2"),
+    (-1499L, "-1"),
+    (-1500L, "-1"),
+    (-1999L, "-2"),
+    (4102444800000L, "4102444800"),
+  ]
+  for pair in cases {
+    let dynamic = @property.DynamicVariables::with_generators(
+      fn() { pair.0 },
+      fn() { 0.5 },
+      fn() { "00000000-0000-4000-8000-000000000001" },
+    )
+    assert_eq(dynamic.lookup("$timestamp"), Some(pair.1))
+  }
+  let iso_cases : Array[(Int64, String)] = [
+    (0L, "1970-01-01T00:00:00.000Z"),
+    (1499L, "1970-01-01T00:00:01.499Z"),
+    (-1L, "1969-12-31T23:59:59.999Z"),
+    (946684800000L, "2000-01-01T00:00:00.000Z"),
+    (951782400000L, "2000-02-29T00:00:00.000Z"),
+  ]
+  for pair in iso_cases {
+    let dynamic = @property.DynamicVariables::with_generators(
+      fn() { pair.0 },
+      fn() { 0.5 },
+      fn() { "00000000-0000-4000-8000-000000000001" },
+    )
+    assert_eq(dynamic.lookup("$isoTimestamp"), Some(pair.1))
+  }
+}
+
+///|
+test "default dynamic variables floor random bounds and preserve override priority" {
+  let cases : Array[(Double, String)] = [
+    (0.0, "0"),
+    (1.0 / 1001.0, "1"),
+    (1000.0 / 1001.0, "1000"),
+    (0.999999, "1000"),
+  ]
+  for pair in cases {
+    let dynamic = @property.DynamicVariables::with_generators(
+      fn() { 0L },
+      fn() { pair.0 },
+      fn() { "00000000-0000-4000-8000-000000000001" },
+    )
+    assert_eq(dynamic.lookup("$randomInt"), Some(pair.1))
+  }
+  let clock_calls = [0]
+  let random_calls = [0]
+  let uuid_calls = [0]
+  let dynamic = @property.DynamicVariables::with_generators(
+    fn() {
+      clock_calls[0] += 1
+      1499L
+    },
+    fn() {
+      random_calls[0] += 1
+      0.5
+    },
+    fn() {
+      uuid_calls[0] += 1
+      "00000000-0000-4000-8000-000000000001"
+    },
+  )
+  let sources : Array[&@property.VariableSource] = [
+    @property.VariableSnapshot::from_pairs([
+      ("$timestamp", Json::string("fixed")),
+    ]),
+  ]
+  assert_eq(
+    @property.replace_substitutions(
+      "{{$timestamp}} {{$guid}} {{$randomInt}}",
+      sources,
+      dynamics=dynamic,
+    ),
+    "fixed 00000000-0000-4000-8000-000000000001 500",
+  )
+  assert_eq(clock_calls[0], 0)
+  assert_eq(uuid_calls[0], 1)
+  assert_eq(random_calls[0], 1)
+  let unused_calls = [0]
+  let unused = @property.DynamicVariables::with_generators(
+    fn() {
+      unused_calls[0] += 1
+      0L
+    },
+    fn() {
+      unused_calls[0] += 1
+      0.0
+    },
+    fn() {
+      unused_calls[0] += 1
+      "00000000-0000-4000-8000-000000000001"
+    },
+  )
+  assert_eq(
+    @property.find_substitutions(Json::string("{{$guid}} {{$timestamp}}")),
+    ["$guid", "$timestamp"],
+  )
+  let override_sources : Array[&@property.VariableSource] = [
+    @property.VariableSnapshot::from_pairs([("$guid", Json::string("override"))]),
+  ]
+  assert_eq(
+    @property.replace_substitutions(
+      "{{$guid}}",
+      override_sources,
+      dynamics=unused,
+    ),
+    "override",
+  )
+  assert_eq(unused_calls[0], 0)
+  let repeated = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.0 },
+    fn() {
+      unused_calls[0] += 1
+      "00000000-0000-4000-8000-000000000001"
+    },
+  )
+  assert_eq(
+    @property.replace_substitutions(
+      "{{$guid}}/{{$guid}}",
+      [],
+      dynamics=repeated,
+    ),
+    "00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000001",
+  )
+  assert_eq(unused_calls[0], 2)
 }

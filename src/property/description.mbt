@@ -3,7 +3,7 @@
 /// and its own test suite belong to a later stage; this internal form only
 /// implements what `Property` needs: initialisation, update and serialisation.
 struct Description {
-  mut content_value : String?
+  mut content_value : Json?
   mut mime_type : String?
   extra : Map[String, Json]
 }
@@ -18,7 +18,7 @@ fn Description::new(definition : Json?) -> Description {
   let description = Description::empty()
   match definition {
     Some(Json::String(text)) => {
-      description.content_value = Some(text)
+      description.content_value = Some(Json::string(text))
       description.mime_type = Some("text/plain")
     }
     Some(Json::Object(members)) => {
@@ -27,14 +27,13 @@ fn Description::new(definition : Json?) -> Description {
           description.extra.set(key, value)
         }
       })
-      match members.get("content") {
-        Some(Json::String(text)) => description.content_value = Some(text)
-        _ => ()
-      }
-      match members.get("type") {
-        Some(Json::String(text)) => description.mime_type = Some(text)
-        _ => ()
-      }
+      description.content_value = members.get("content")
+      description.mime_type = Some(
+        match members.get("type") {
+          Some(Json::String(text)) if text.length() > 0 => text
+          _ => "text/plain"
+        },
+      )
     }
     _ => ()
   }
@@ -47,13 +46,35 @@ fn Description::update(
   content : String,
   type_? : String,
 ) -> Unit {
-  self.content_value = Some(content)
-  self.mime_type = Some(
-    match type_ {
-      Some(value) => value
-      None => "text/plain"
-    },
-  )
+  self.update_json(Json::string(content), type_?)
+}
+
+///|
+fn Description::update_json(
+  self : Description,
+  definition : Json,
+  type_? : String,
+) -> Unit {
+  match definition {
+    Json::Object(members) => {
+      members.each(fn(key, value) {
+        if key != "content" && key != "type" {
+          self.extra.set(key, value)
+        }
+      })
+      self.content_value = members.get("content")
+      self.mime_type = Some(
+        match members.get("type") {
+          Some(Json::String(text)) if text.length() > 0 => text
+          _ => type_.unwrap_or("text/plain")
+        },
+      )
+    }
+    _ => {
+      self.content_value = Some(definition)
+      self.mime_type = Some(type_.unwrap_or("text/plain"))
+    }
+  }
 }
 
 ///|
@@ -61,7 +82,7 @@ fn Description::to_json(self : Description) -> Json {
   let members : Map[String, Json] = Map([])
   self.extra.each(fn(key, value) { members.set(key, value) })
   match self.content_value {
-    Some(text) => members.set("content", Json::string(text))
+    Some(text) => members.set("content", text)
     None => ()
   }
   match self.mime_type {

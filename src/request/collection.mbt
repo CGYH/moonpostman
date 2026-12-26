@@ -5,16 +5,21 @@ pub struct Collection {
   mut version_value : Version?
   mut info_name_raw : String?
   info_extra : Map[String, Json]
+  root_meta : Map[String, Json]
 }
 
 ///|
-pub fn Collection::new(definition : Json) -> Collection {
+pub fn Collection::new(
+  definition : Json,
+  id_source? : @property.IdSource,
+) -> Collection {
   let collection = {
-    group: ItemGroup::new(definition),
+    group: ItemGroup::new(definition, id_source?),
     variables_value: @variable.VariableList::new(),
     version_value: None,
     info_name_raw: None,
     info_extra: Map([]),
+    root_meta: Map([]),
   }
   collection.group.property.adopt_meta_id()
   collection.info_name_raw = match definition {
@@ -69,6 +74,15 @@ pub fn Collection::new(definition : Json) -> Collection {
       }
     _ => ()
   }
+  match definition {
+    Json::Object(members) =>
+      members.each(fn(key, value) {
+        if @property.property_is_meta(key) || key == "_" {
+          collection.root_meta.set(key, @property.clone_json(value))
+        }
+      })
+    _ => ()
+  }
   @property.PropertyOwner::owner_set_parent(collection.group, None)
   collection.group.entries_value.set_parent(collection)
   @property.PropertyOwner::owner_set_parent(
@@ -109,11 +123,27 @@ pub fn Collection::for_each_item(
 }
 
 ///|
+pub fn Collection::for_each_item_with_parent(
+  self : Collection,
+  callback : (Item, ItemGroup) -> Bool,
+) -> Unit {
+  self.group.for_each_item_with_parent(callback)
+}
+
+///|
 pub fn Collection::for_each_item_group(
   self : Collection,
   callback : (ItemGroup) -> Unit,
 ) -> Unit {
   self.group.for_each_item_group(callback)
+}
+
+///|
+pub fn Collection::for_each_item_group_with_parent(
+  self : Collection,
+  callback : (ItemGroup, ItemGroup) -> Unit,
+) -> Unit {
+  self.group.for_each_item_group_with_parent(callback)
 }
 
 ///|
@@ -288,6 +318,15 @@ pub fn Collection::to_document_json(self : Collection) -> Json {
       }
     _ => ()
   }
+  // Root-level `_` fields are document extensions; the SDK-style `to_json`
+  // view omits them, while the document-preserving view must keep them.
+  match result {
+    Json::Object(fields) =>
+      self.root_meta.each(fn(key, value) {
+        fields.set(key, @property.clone_json(value))
+      })
+    _ => ()
+  }
   result
 }
 
@@ -342,4 +381,29 @@ pub impl @property.PropertyOwner for Collection with fn owner_remove_member(
   target,
 ) {
   @property.PropertyOwner::owner_remove_member(self.group, target)
+}
+
+///|
+/// Resolves the current full Collection model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn Collection::to_object_resolved(
+  self : Collection,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn Collection::find_substitutions(self : Collection) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

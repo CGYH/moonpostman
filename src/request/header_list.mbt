@@ -34,6 +34,14 @@ pub fn HeaderList::parse(
 }
 
 ///|
+pub fn HeaderList::from_text(
+  text : String,
+  parent? : &@property.PropertyOwner,
+) -> HeaderList {
+  HeaderList::parse(text, parent?)
+}
+
+///|
 pub fn HeaderList::from_json(
   values : Array[Json],
   parent? : &@property.PropertyOwner,
@@ -130,6 +138,49 @@ pub fn HeaderList::content_size(self : HeaderList) -> Int32 {
 ///|
 pub fn HeaderList::inner(self : HeaderList) -> @property.PropertyList[Header] {
   self.items
+}
+
+///|
+pub fn HeaderList::meta(
+  self : HeaderList,
+  keys? : Array[String],
+) -> Map[String, Json] {
+  self.items.meta(keys?)
+}
+
+///|
+pub fn HeaderList::parent(self : HeaderList) -> &@property.PropertyOwner? {
+  self.items.parent()
+}
+
+///|
+pub fn HeaderList::set_parent(
+  self : HeaderList,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  self.items.set_parent(parent)
+}
+
+///|
+pub fn HeaderList::for_each_parent(
+  self : HeaderList,
+  iterator : (&@property.PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  self.items.for_each_parent(iterator, with_root~)
+}
+
+///|
+pub fn HeaderList::find_in_parents(self : HeaderList, key : String) -> Json? {
+  self.items.find_in_parents(key)
+}
+
+///|
+pub fn HeaderList::find_parent_containing(
+  self : HeaderList,
+  predicate : (&@property.PropertyOwner) -> Bool,
+) -> &@property.PropertyOwner? {
+  self.items.find_parent_containing(predicate)
 }
 
 ///|

@@ -788,3 +788,67 @@ test "PropertyList count, idx and indexOf follow member order" {
   assert_eq(list.index_of_key("key2"), 1)
   assert_eq(list.index_of_key("missing"), -1)
 }
+
+///|
+test "PropertyList indexed callbacks receive position and list and each can stop" {
+  let list = fake_list([
+    FakeItem::new("a", "1"),
+    FakeItem::new("b", "2"),
+    FakeItem::new("c", "3"),
+  ])
+  let visited : Array[String] = []
+  let counts : Array[Int32] = []
+  let old_each : Array[String] = []
+  list.each(fn(item) {
+    match item.fields.get("keyAttr") {
+      Some(Json::String(key)) => old_each.push(key)
+      _ => ()
+    }
+  })
+  assert_eq(old_each, ["a", "b", "c"])
+  list.each_with_index(fn(item, index, owner) {
+    counts.push(owner.count())
+    match item.fields.get("keyAttr") {
+      Some(Json::String(key)) => visited.push(key + ":" + index.to_string())
+      _ => ()
+    }
+    index < 1
+  })
+  assert_eq(visited, ["a:0", "b:1"])
+  assert_eq(counts, [3, 3])
+  let filtered = list.filter_with_index(fn(item, index, owner) {
+    owner.count() == 3 &&
+    index != 1 &&
+    item.fields.get("value") != Some(Json::string("3"))
+  })
+  assert_eq(filtered.length(), 1)
+  assert_eq(filtered[0].fields.get("value"), Some(Json::string("1")))
+  let found = list.find_with_index(fn(_item, index, owner) {
+    owner.count() == 3 && index == 2
+  })
+  assert_true(found is Some(_))
+  assert_eq(found.unwrap().fields.get("value"), Some(Json::string("3")))
+  let positions = list.map_with_index(fn(_item, index, owner) {
+    counts.push(owner.count())
+    index
+  })
+  assert_eq(positions, [0, 1, 2])
+  assert_eq(counts, [3, 3, 3, 3, 3])
+  let sum : Int32 = list.reduce_with_index(
+    fn(accumulator, _item, index, owner) {
+      counts.push(owner.count())
+      accumulator + index
+    },
+    0,
+  )
+  assert_eq(sum, 3)
+  let empty = fake_list([])
+  empty.each_with_index(fn(_item, _index, _owner) { true })
+  assert_eq(
+    empty.filter_with_index(fn(_item, _index, _owner) { true }).length(),
+    0,
+  )
+  assert_true(empty.find_with_index(fn(_item, _index, _owner) { true }) is None)
+  assert_eq(empty.meta().length(), 0)
+  assert_eq(empty.meta(keys=["id"]).length(), 0)
+}

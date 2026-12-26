@@ -7,7 +7,8 @@ requests or executing scripts.
 The compatibility target is `postmanlabs/postman-collection` 5.3.1 at commit
 `42072b6c56ea9dc1c13406e974673151e8daa0b5`. The implementation is independent
 MoonBit source; the upstream JavaScript project and its npm dependencies are not
-redistributed.
+redistributed, except the vendored encoding core identified in
+[THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Features
 
@@ -22,9 +23,13 @@ redistributed.
   fields, including nested null and Unicode values.
 - Standard v2.1 authentication type identifiers and custom type preservation.
 - Byte-array, base64, percent-codec, content metadata and response helpers.
+- All 118 dynamic variable keys: the four basic host/time keys plus 114
+  Faker 5.5.3 English-locale data/format keys with injectable clock, random
+  unit and UUID generators.
 
 The supported backends are `wasm`, `wasm-gc`, `js` and `native`. The library
-uses only the MoonBit core library.
+uses the MoonBit core library plus the vendored encoding/Faker data described
+in THIRD_PARTY.md.
 
 ## Install
 
@@ -128,6 +133,14 @@ omits them, but those generated IDs differ between separate construction runs.
   document extensions. `collection_to_canonical_json` uses the same
   document-preserving projection. `Request::to_sdk_json` is the upstream-style
   normalized view for callers that need it.
+- `Response::to_sdk_json` is the strict fixed-SDK projection: it omits unknown
+  model extensions, nests underscore metadata under `_`, and never emits
+  `_details`. `Response::to_json` keeps the pre-existing extension-retaining
+  behavior for old callers. Construct an already-acquired response with
+  `NodeResponse::new(...)` and `Response::from_node(...)`; the adapter accepts
+  headers, status code/text, elapsed time, raw body bytes and cookies without
+  requiring the caller to precompute the text body, stream, size or status.
+  `Response::stream_bytes` returns the original Buffer bytes unchanged.
 - Unknown fields retained by a model are preserved. This is a deliberate
   extension-retention contract, not a claim of byte-for-byte identity with the
   JavaScript implementation.
@@ -139,12 +152,12 @@ provide:
 
 - JavaScript execution of `Script.exec` (scripts and events remain data);
 - network transport or file-system integration;
-- faker/dynamic random value generation (unresolved dynamic tokens are kept);
 - real OAuth authorization, callback or token-refresh flows;
 - `postman-runtime`.
 
 See [the compliance matrix](docs/compliance.md) for the complete 37-file,
-1,220-static-call-site accounting and the meanings of `MIGRATED`,
+1,222-static-declaration accounting, the two nodeIt supplements still pending
+T2 classification, and the meanings of `MIGRATED`,
 `DIFFERENT`, `OUT_OF_SCOPE` and `UPSTREAM_SKIPPED`. `DIFFERENT` is not a passing
 compatibility claim.
 

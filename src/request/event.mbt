@@ -193,3 +193,28 @@ pub impl @property.PropertyItem for Event with fn item_supports_update(_self) {
 pub impl @property.PropertyItem for Event with fn item_update(self, source) {
   self.update(source.to_json())
 }
+
+///|
+/// Resolves the current full Event model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn Event::to_object_resolved(
+  self : Event,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn Event::find_substitutions(self : Event) -> Array[String] {
+  @property.find_substitutions(self.to_json())
+}

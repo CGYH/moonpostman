@@ -60,37 +60,98 @@ installed_release="$(echo "${version_report}" |
 
 # Compare semantic versions without treating a final release as older than
 # its prereleases. Build metadata is retained for diagnostics, not ordering.
-version_core="${moonc_version%%+*}"
-floor_core="${moonc_floor%%+*}"
-installed_numbers="${version_core%%-*}"
-floor_numbers="${floor_core%%-*}"
-installed_prerelease="${version_core#${installed_numbers}}"
-floor_prerelease="${floor_core#${floor_numbers}}"
-installed_major="${installed_numbers%%.*}"
-floor_major="${floor_numbers%%.*}"
-installed_minor="${installed_numbers#*.}"
-installed_minor="${installed_minor%%.*}"
-floor_minor="${floor_numbers#*.}"
-floor_minor="${floor_minor%%.*}"
-installed_patch="${installed_numbers##*.}"
-floor_patch="${floor_numbers##*.}"
-version_is_older=false
-if (( installed_major < floor_major )); then
-  version_is_older=true
-elif (( installed_major == floor_major && installed_minor < floor_minor )); then
-  version_is_older=true
-elif (( installed_major == floor_major && installed_minor == floor_minor && installed_patch < floor_patch )); then
-  version_is_older=true
-elif [[ "${installed_numbers}" == "${floor_numbers}" &&
-  "${installed_prerelease}" != "${floor_prerelease}" ]]; then
-  if [[ "${floor_prerelease}" == "${floor_core}" ]]; then
-    version_is_older=true
-  elif [[ "${installed_prerelease}" != "${version_core}" &&
-    "${installed_prerelease}" < "${floor_prerelease}" ]]; then
-    version_is_older=true
+semver_is_numeric() {
+  [[ "$1" =~ ^[0-9]+$ ]]
+}
+
+# Returns 0 when the installed prerelease is older than the required one.
+semver_prerelease_is_older() {
+  local installed="$1"
+  local required="$2"
+  local -a installed_parts required_parts
+  local IFS='.'
+  read -r -a installed_parts <<< "$installed"
+  read -r -a required_parts <<< "$required"
+  local limit="${#installed_parts[@]}"
+  if (( ${#required_parts[@]} < limit )); then
+    limit="${#required_parts[@]}"
   fi
-fi
-if [[ "${version_is_older}" == true ]]; then
+  local index=0
+  while (( index < limit )); do
+    local left="${installed_parts[index]}"
+    local right="${required_parts[index]}"
+    if semver_is_numeric "$left" && semver_is_numeric "$right"; then
+      if (( 10#${left} < 10#${right} )); then
+        return 0
+      fi
+      if (( 10#${left} > 10#${right} )); then
+        return 1
+      fi
+    elif semver_is_numeric "$left"; then
+      return 0
+    elif semver_is_numeric "$right"; then
+      return 1
+    else
+      if [[ "$left" < "$right" ]]; then
+        return 0
+      fi
+      if [[ "$left" > "$right" ]]; then
+        return 1
+      fi
+    fi
+    index=$((index + 1))
+  done
+  if (( ${#installed_parts[@]} < ${#required_parts[@]} )); then
+    return 0
+  fi
+  return 1
+}
+
+# Returns 0 when the installed version is older than the required version.
+version_is_older() {
+  local installed="${1%%+*}"
+  local required="${2%%+*}"
+  local installed_core="${installed%%-*}"
+  local required_core="${required%%-*}"
+  local installed_pre=""
+  local required_pre=""
+  if [[ "$installed" == *-* ]]; then
+    installed_pre="${installed#*-}"
+  fi
+  if [[ "$required" == *-* ]]; then
+    required_pre="${required#*-}"
+  fi
+  local -a installed_numbers required_numbers
+  local IFS='.'
+  read -r -a installed_numbers <<< "${installed_core}"
+  read -r -a required_numbers <<< "${required_core}"
+  local index
+  for index in 0 1 2; do
+    local left="${installed_numbers[index]:-0}"
+    local right="${required_numbers[index]:-0}"
+    if ! semver_is_numeric "$left" || ! semver_is_numeric "$right"; then
+      die "cannot parse version components in ${1} and ${2}"
+    fi
+    if (( 10#${left} < 10#${right} )); then
+      return 0
+    fi
+    if (( 10#${left} > 10#${right} )); then
+      return 1
+    fi
+  done
+  if [[ -z "$installed_pre" && -z "$required_pre" ]]; then
+    return 1
+  fi
+  if [[ -z "$installed_pre" ]]; then
+    return 1
+  fi
+  if [[ -z "$required_pre" ]]; then
+    return 0
+  fi
+  semver_prerelease_is_older "$installed_pre" "$required_pre"
+}
+
+if version_is_older "${moonc_version}" "${moonc_floor}"; then
   die "moonc ${moonc_version} is older than required ${moonc_floor}"
 fi
 if [[ -n "${installed_release}" && "${installed_release}" != "${verified_release}" ]]; then

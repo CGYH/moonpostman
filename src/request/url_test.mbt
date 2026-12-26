@@ -656,3 +656,120 @@ test "url preserves empty separators and treats falsy ports as absent remotely" 
   assert_eq(zero_port.to_string(), "localhost:0")
   assert_eq(zero_port.get_remote(), "localhost:0")
 }
+
+///|
+test "url raw-only object keeps document address while strict sdk stays empty" {
+  let raw = "https://example.com/users/7?view=full#part"
+  let url = @request.Url::new(Json::object({ "raw": Json::string(raw) }))
+  assert_eq(url.to_string(), raw)
+  assert_eq(
+    url.to_sdk_json(),
+    Json::object({ "query": Json::array([]), "variable": Json::array([]) }),
+  )
+  assert_false(@property.json_object_has(url.to_sdk_json(), "raw"))
+  assert_eq(
+    @property.json_object_get(url.to_document_json(), "raw"),
+    Some(Json::string(raw)),
+  )
+  assert_eq(url.query().count(), 0)
+  assert_eq(url.variables().count(), 0)
+  url.add_query_params("a=1")
+  let sdk_after_edit = url.to_sdk_json()
+  let query_count = match @property.json_object_get(sdk_after_edit, "query") {
+    Some(Json::Array(items)) => items.length()
+    _ => -1
+  }
+  assert_eq(query_count, 1)
+  assert_false(@property.json_object_has(url.to_document_json(), "raw"))
+  assert_eq(url.to_string(), "?a=1")
+}
+
+///|
+test "url explicit components win over raw and editing invalidates stale raw" {
+  let url = @request.Url::new(
+    Json::object({
+      "raw": Json::string("https://raw.example/x?old=1"),
+      "host": Json::string("explicit.example"),
+      "path": Json::string("/explicit"),
+      "query": Json::string("q=1"),
+    }),
+  )
+  let sdk = url.to_sdk_json()
+  assert_eq(
+    @property.json_object_get(sdk, "host"),
+    Some(Json::array([Json::string("explicit"), Json::string("example")])),
+  )
+  assert_eq(
+    @property.json_object_get(sdk, "path"),
+    Some(Json::array([Json::string("explicit")])),
+  )
+  assert_eq(url.to_string(), "explicit.example/explicit?q=1")
+  assert_eq(
+    @property.json_object_get(url.to_document_json(), "raw"),
+    Some(Json::string("https://raw.example/x?old=1")),
+  )
+  url.add_query_params("b=2")
+  let edited = url.to_sdk_json()
+  assert_eq(url.get_host(), "explicit.example")
+  let edited_query_count = match @property.json_object_get(edited, "query") {
+    Some(Json::Array(items)) => items.length()
+    _ => -1
+  }
+  assert_eq(edited_query_count, 2)
+  assert_false(@property.json_object_has(url.to_document_json(), "raw"))
+}
+
+///|
+test "url strict sdk preserves explicit null components and object path segments" {
+  let nulls = @request.Url::new(
+    Json::object({
+      "auth": Json::null(),
+      "protocol": Json::null(),
+      "port": Json::null(),
+      "path": Json::null(),
+      "hash": Json::null(),
+      "host": Json::null(),
+      "query": Json::null(),
+      "variable": Json::null(),
+    }),
+  )
+  let null_sdk = nulls.to_sdk_json()
+  for key in ["auth", "protocol", "port", "path", "hash", "host"] {
+    assert_eq(@property.json_object_get(null_sdk, key), Some(Json::null()))
+  }
+  assert_eq(@property.json_object_get(null_sdk, "query"), Some(Json::array([])))
+  assert_eq(
+    @property.json_object_get(null_sdk, "variable"),
+    Some(Json::array([])),
+  )
+  let segmented = @request.Url::new(
+    Json::object({
+      "host": Json::string("example.com"),
+      "path": Json::array([
+        Json::string("users"),
+        Json::object({
+          "type": Json::string("string"),
+          "value": Json::string("7"),
+          "x-extra": Json::number(1),
+        }),
+        Json::string("details"),
+      ]),
+    }),
+  )
+  let segment_sdk = segmented.to_sdk_json()
+  assert_eq(
+    @property.json_object_get(segment_sdk, "path"),
+    Some(
+      Json::array([
+        Json::string("users"),
+        Json::object({
+          "type": Json::string("string"),
+          "value": Json::string("7"),
+          "x-extra": Json::number(1),
+        }),
+        Json::string("details"),
+      ]),
+    ),
+  )
+  assert_eq(segmented.get_path(), "/users/7/details")
+}

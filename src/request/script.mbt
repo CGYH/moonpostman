@@ -1,7 +1,4 @@
 ///|
-let script_id_counter : Ref[Int32] = { val: 0, }
-
-///|
 pub struct Script {
   property : @property.Property
   mut script_type : String?
@@ -12,7 +9,10 @@ pub struct Script {
 }
 
 ///|
-pub fn Script::new(definition : Json) -> Script {
+pub fn Script::new(
+  definition : Json,
+  id_source? : @property.IdSource,
+) -> Script {
   let script = {
     property: @property.Property::new(Some(definition)),
     script_type: None,
@@ -21,7 +21,7 @@ pub fn Script::new(definition : Json) -> Script {
     packages_value: None,
     requests_value: None,
   }
-  ensure_script_id(script)
+  ensure_generated_id(script.property, id_source?)
   if @property.json_truthy(definition) {
     script.update(definition)
   }
@@ -36,20 +36,6 @@ pub fn Script::from_source(source : String) -> Script {
 ///|
 pub fn Script::from_lines(lines : Array[String]) -> Script {
   Script::new(Json::array(lines.map(Json::string)))
-}
-
-///|
-fn ensure_script_id(script : Script) -> Unit {
-  match script.property.id() {
-    Some(_) => ()
-    None => {
-      script_id_counter.val += 1
-      let source = @property.IdSource::from_seed(script_id_counter.val - 1)
-      let generated = Json::object({ "id": Json::string(source.next()) })
-      let id = @property.Property::new(Some(generated)).id()
-      script.property.set_id(id)
-    }
-  }
 }
 
 ///|
@@ -72,7 +58,6 @@ pub fn Script::update(self : Script, definition : Json) -> Unit {
         let url = Url::new(members.get("src").unwrap_or(Json::null()))
         @property.PropertyOwner::owner_set_parent(url, Some(self))
         self.source_url = Some(url)
-        self.exec_lines = None
       }
       if self.source_url is None && members.contains("exec") {
         self.exec_lines = match members.get("exec") {
@@ -265,4 +250,29 @@ pub impl @property.PropertyOwner for Script with fn owner_remove_member(
   target,
 ) {
   @property.PropertyOwner::owner_remove_member(self.property, target)
+}
+
+///|
+/// Resolves the current full Script model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn Script::to_object_resolved(
+  self : Script,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn Script::find_substitutions(self : Script) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

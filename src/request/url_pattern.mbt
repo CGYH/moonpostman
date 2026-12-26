@@ -571,3 +571,30 @@ pub impl @property.PropertyOwner for UrlMatchPatternList with fn owner_remove_me
 ) {
   @property.PropertyOwner::owner_remove_member(self.items, target)
 }
+
+///|
+/// Resolves the current full UrlMatchPattern model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn UrlMatchPattern::to_object_resolved(
+  self : UrlMatchPattern,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn UrlMatchPattern::find_substitutions(
+  self : UrlMatchPattern,
+) -> Array[String] {
+  @property.find_substitutions(self.to_json())
+}

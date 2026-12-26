@@ -2,6 +2,7 @@
 pub struct Certificate {
   property : @property.Property
   mut matches_value : UrlMatchPatternList?
+  mut matches_null : Bool
   mut key_value : Json?
   mut cert_value : Json?
   mut pfx_value : Json?
@@ -9,25 +10,35 @@ pub struct Certificate {
 }
 
 ///|
-pub fn Certificate::new(definition : Json) -> Certificate {
+pub fn Certificate::new(
+  definition : Json,
+  id_source? : @property.IdSource,
+) -> Certificate {
   let certificate = {
     property: @property.Property::new(Some(definition)),
     matches_value: None,
+    matches_null: false,
     key_value: None,
     cert_value: None,
     pfx_value: None,
     passphrase_value: None,
   }
-  ensure_generated_id(certificate.property)
+  ensure_generated_id(certificate.property, id_source?)
   certificate.update(definition)
   certificate
 }
 
 ///|
-fn ensure_generated_id(property : @property.Property) -> Unit {
+fn ensure_generated_id(
+  property : @property.Property,
+  id_source? : @property.IdSource,
+) -> Unit {
   if property.id() is None {
-    let seed = @property.next_uid()
-    property.set_id(Some(@property.IdSource::from_seed(seed).next()))
+    let source = match id_source {
+      Some(value) => value
+      None => @property.IdSource::random()
+    }
+    property.set_id(Some(source.next()))
   }
 }
 
@@ -39,28 +50,41 @@ pub fn Certificate::update(self : Certificate, definition : Json) -> Unit {
         Some(Json::String(id)) => self.property.set_id(Some(id))
         _ => ()
       }
+      match members.get("name") {
+        Some(Json::String(name)) => self.property.set_name(Some(name))
+        _ => ()
+      }
       match members.get("matches") {
-        Some(Json::Array(values)) =>
+        Some(Json::Array(values)) => {
           self.matches_value = Some(
             UrlMatchPatternList::new(parent=self, values~),
           )
+          self.matches_null = false
+        }
+        Some(Json::Null) => {
+          self.matches_value = None
+          self.matches_null = true
+        }
         _ => ()
       }
-      self.key_value = object_source(members.get("key"))
-      self.cert_value = object_source(members.get("cert"))
-      self.pfx_value = object_source(members.get("pfx"))
-      self.passphrase_value = members.get("passphrase")
+      self.key_value = Some(object_source(members.get("key")))
+      self.cert_value = Some(object_source(members.get("cert")))
+      self.pfx_value = Some(object_source(members.get("pfx")))
+      if members.contains("passphrase") {
+        self.passphrase_value = members.get("passphrase")
+      }
     }
     _ => ()
   }
 }
 
 ///|
-fn object_source(value : Json?) -> Json? {
+fn object_source(value : Json?) -> Json {
   match value {
-    Some(Json::Object(_)) => value
-    Some(item) => Some(Json::object({ "src": item }))
-    None => None
+    Some(Json::Object(_)) => value.unwrap()
+    Some(Json::Null) => Json::object({ "src": Json::null() })
+    Some(item) => Json::object({ "src": item })
+    None => Json::object({})
   }
 }
 
@@ -80,6 +104,11 @@ pub fn Certificate::can_apply_to(self : Certificate, text : String) -> Bool {
 }
 
 ///|
+pub fn Certificate::can_apply_to_url(self : Certificate, url : Url) -> Bool {
+  self.can_apply_to(url.to_string())
+}
+
+///|
 pub fn Certificate::to_json(self : Certificate) -> Json {
   let fields : Map[String, Json] = Map([])
   match self.property.to_json() {
@@ -93,7 +122,7 @@ pub fn Certificate::to_json(self : Certificate) -> Json {
   }
   match self.matches_value {
     Some(matches) => fields.set("matches", matches.to_json())
-    None => ()
+    None => if self.matches_null { fields.set("matches", Json::null()) }
   }
   match redact_source(self.key_value) {
     Some(value) => fields.set("key", value)
@@ -163,6 +192,14 @@ pub fn CertificateList::resolve_one(
 }
 
 ///|
+pub fn CertificateList::resolve_one_url(
+  self : CertificateList,
+  url : Url,
+) -> Certificate? {
+  self.items.find(fn(certificate) { certificate.can_apply_to_url(url) })
+}
+
+///|
 pub fn CertificateList::to_json(self : CertificateList) -> Json {
   self.items.to_json()
 }
@@ -182,7 +219,10 @@ pub struct ProxyConfig {
 }
 
 ///|
-pub fn ProxyConfig::new(definition : Json) -> ProxyConfig {
+pub fn ProxyConfig::new(
+  definition : Json,
+  id_source? : @property.IdSource,
+) -> ProxyConfig {
   let proxy = {
     property: @property.Property::new(Some(definition)),
     host_value: "",
@@ -195,7 +235,7 @@ pub fn ProxyConfig::new(definition : Json) -> ProxyConfig {
     password_value: None,
     protocol_value: "http",
   }
-  ensure_generated_id(proxy.property)
+  ensure_generated_id(proxy.property, id_source?)
   proxy.update(definition)
   proxy
 }
@@ -337,13 +377,18 @@ pub fn ProxyConfig::matches_url(self : ProxyConfig, text : String) -> Bool {
 }
 
 ///|
+pub fn ProxyConfig::matches_url_object(self : ProxyConfig, url : Url) -> Bool {
+  self.matches_url(url.to_string())
+}
+
+///|
 pub fn ProxyConfig::get_proxy_url(self : ProxyConfig) -> String {
   let mut auth = ""
   if self.authenticate_value {
-    auth = percent_encode_component(self.username_value.unwrap_or(""))
+    auth = encode_uri_component(self.username_value.unwrap_or(""))
     match self.password_value {
       Some(password) if password.length() > 0 =>
-        auth += ":" + percent_encode_component(password)
+        auth += ":" + encode_uri_component(password)
       _ => ()
     }
     if auth.length() > 0 {
@@ -463,6 +508,16 @@ pub fn ProxyConfigList::resolve(
   url : String,
 ) -> ProxyConfig? {
   self.items.find(fn(proxy) { !proxy.disabled() && proxy.matches_url(url) })
+}
+
+///|
+pub fn ProxyConfigList::resolve_url(
+  self : ProxyConfigList,
+  url : Url,
+) -> ProxyConfig? {
+  self.items.find(fn(proxy) {
+    !proxy.disabled() && proxy.matches_url_object(url)
+  })
 }
 
 ///|
@@ -778,4 +833,54 @@ pub impl @property.PropertyOwner for ProxyConfigList with fn owner_remove_member
   target,
 ) {
   @property.PropertyOwner::owner_remove_member(self.items, target)
+}
+
+///|
+/// Resolves the current full Certificate model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn Certificate::to_object_resolved(
+  self : Certificate,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn Certificate::find_substitutions(self : Certificate) -> Array[String] {
+  @property.find_substitutions(self.to_json())
+}
+
+///|
+/// Resolves the current full ProxyConfig model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn ProxyConfig::to_object_resolved(
+  self : ProxyConfig,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn ProxyConfig::find_substitutions(self : ProxyConfig) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

@@ -34,15 +34,54 @@ pub fn VariableType::parse(name : String) -> VariableType? {
 }
 
 ///|
+/// An extension type converter. It mirrors the reference `Variable.types`
+/// extension entries with explicit typed closures.
+pub struct VariableConverter {
+  convert_in : (VariableValue) -> VariableValue
+  convert_out : (VariableValue) -> VariableValue
+}
+
+///|
+pub fn VariableConverter::new(
+  convert_in : (VariableValue) -> VariableValue,
+  convert_out : (VariableValue) -> VariableValue,
+) -> VariableConverter {
+  { convert_in, convert_out, }
+}
+
+///|
+let custom_variable_types : Map[String, VariableConverter] = Map([])
+
+///|
+pub fn register_variable_type(
+  name : String,
+  converter : VariableConverter,
+) -> Unit {
+  custom_variable_types.set(name.to_lower(), converter)
+}
+
+///|
+pub fn unregister_variable_type(name : String) -> Unit {
+  custom_variable_types.remove(name.to_lower())
+}
+
+///|
+pub fn is_registered_variable_type(name : String) -> Bool {
+  custom_variable_types.contains(name.to_lower())
+}
+
+///|
 pub struct Variable {
   property : @property.Property
   mut key_value : Json?
   mut type_value : VariableType
+  mut custom_type : String?
   mut raw_value : VariableValue
   mut system_value : Json?
   mut secret_value : Json?
   mut disabled_value : Json?
   mut source_value : Json?
+  mut provider : (() -> Json)?
 }
 
 ///|
@@ -51,11 +90,13 @@ fn Variable::with_property(property : @property.Property) -> Variable {
     property,
     key_value: None,
     type_value: Any,
+    custom_type: None,
     raw_value: Undefined,
     system_value: None,
     secret_value: None,
     disabled_value: None,
     source_value: None,
+    provider: None,
   }
 }
 
@@ -82,6 +123,35 @@ pub fn Variable::new(definition : Json?) -> Variable {
 ///|
 pub fn Variable::empty() -> Variable {
   Variable::with_property(@property.Property::empty())
+}
+
+///|
+/// Constructs a variable whose value is produced lazily. The provider is
+/// evaluated on each get and is not cached.
+pub fn Variable::new_with_provider(
+  definition : Json?,
+  provider : () -> Json,
+) -> Variable {
+  let variable = Variable::new(definition)
+  variable.set_provider(provider)
+  variable
+}
+
+///|
+pub fn Variable::set_provider(self : Variable, provider : () -> Json) -> Unit {
+  self.provider = Some(provider)
+  self.raw_value = Undefined
+}
+
+///|
+pub fn Variable::has_provider(self : Variable) -> Bool {
+  self.provider is Some(_)
+}
+
+///|
+pub fn Variable::clear_provider(self : Variable) -> Unit {
+  self.provider = None
+  self.raw_value = Undefined
 }
 
 ///|
@@ -120,7 +190,10 @@ pub fn Variable::key_string(self : Variable) -> String? {
 
 ///|
 pub fn Variable::type_name(self : Variable) -> String {
-  self.type_value.name()
+  match self.custom_type {
+    Some(name) => name
+    None => self.type_value.name()
+  }
 }
 
 ///|
@@ -168,11 +241,15 @@ pub fn Variable::description_type(self : Variable) -> String? {
 
 ///|
 pub fn Variable::get(self : Variable) -> VariableValue {
-  self.cast_out(self.raw_value)
+  match self.provider {
+    Some(value) => self.cast_out(Value(value()))
+    None => self.cast_out(self.raw_value)
+  }
 }
 
 ///|
 pub fn Variable::set(self : Variable, value : VariableValue) -> Unit {
+  self.provider = None
   self.raw_value = self.cast_in(value)
 }
 
@@ -195,30 +272,47 @@ pub fn Variable::cast(self : Variable, value : VariableValue) -> VariableValue {
 
 ///|
 fn Variable::cast_in(self : Variable, value : VariableValue) -> VariableValue {
-  match (self.type_value, value) {
-    (Any, _) => value
-    (String, Undefined) => Value(Json::string("undefined"))
-    (String, Value(item)) => Value(Json::string(js_string(item)))
-    (Boolean, _) => Value(Json::boolean(js_truthy(value)))
-    (Number, _) => Value(Json::number(js_number(value)))
-    (Array, Value(Json::String(_))) | (Object, Value(Json::String(_))) => value
-    (Array, Undefined) | (Object, Undefined) => Undefined
-    (Array, Value(item)) | (Object, Value(item)) =>
-      Value(Json::string(item.stringify()))
+  match self.custom_type {
+    Some(name) =>
+      match custom_variable_types.get(name) {
+        Some(converter) => (converter.convert_in)(value)
+        None => value
+      }
+    None =>
+      match (self.type_value, value) {
+        (Any, _) => value
+        (String, Undefined) => Value(Json::string("undefined"))
+        (String, Value(item)) => Value(Json::string(js_string(item)))
+        (Boolean, _) => Value(Json::boolean(js_truthy(value)))
+        (Number, _) => Value(Json::number(js_number(value)))
+        (Array, Value(Json::String(_))) | (Object, Value(Json::String(_))) =>
+          value
+        (Array, Undefined) | (Object, Undefined) => Undefined
+        (Array, Value(item)) | (Object, Value(item)) =>
+          Value(Json::string(item.stringify()))
+      }
   }
 }
 
 ///|
 fn Variable::cast_out(self : Variable, value : VariableValue) -> VariableValue {
-  match (self.type_value, value) {
-    (Any, _) => value
-    (String, Undefined) => Value(Json::string("undefined"))
-    (String, Value(item)) => Value(Json::string(js_string(item)))
-    (Boolean, _) => Value(Json::boolean(js_truthy(value)))
-    (Number, _) => Value(Json::number(js_number(value)))
-    (Array, Value(Json::String(text))) => parse_container(text, true)
-    (Object, Value(Json::String(text))) => parse_container(text, false)
-    (Array, _) | (Object, _) => Undefined
+  match self.custom_type {
+    Some(name) =>
+      match custom_variable_types.get(name) {
+        Some(converter) => (converter.convert_out)(value)
+        None => value
+      }
+    None =>
+      match (self.type_value, value) {
+        (Any, _) => value
+        (String, Undefined) => Value(Json::string("undefined"))
+        (String, Value(item)) => Value(Json::string(js_string(item)))
+        (Boolean, _) => Value(Json::boolean(js_truthy(value)))
+        (Number, _) => Value(Json::number(js_number(value)))
+        (Array, Value(Json::String(text))) => parse_container(text, true)
+        (Object, Value(Json::String(text))) => parse_container(text, false)
+        (Array, _) | (Object, _) => Undefined
+      }
   }
 }
 
@@ -252,19 +346,33 @@ pub fn Variable::value_type(
   no_cast~ : Bool = false,
 ) -> String {
   match name {
-    None => self.type_value.name()
-    Some(text) =>
+    None => self.type_name()
+    Some(text) => {
+      let lowered = text.to_lower()
       match VariableType::parse(text) {
-        None => self.type_value.name()
+        None =>
+          if is_registered_variable_type(lowered) {
+            self.custom_type = Some(lowered)
+            self.type_value = Any
+            if !no_cast && self.provider is None {
+              let old = self.get()
+              self.set(old)
+            }
+            lowered
+          } else {
+            self.type_name()
+          }
         Some(new_type) => {
+          self.custom_type = None
           self.type_value = new_type
-          if !no_cast {
+          if !no_cast && self.provider is None {
             let old = self.get()
             self.set(old)
           }
           new_type.name()
         }
       }
+    }
   }
 }
 
@@ -281,7 +389,12 @@ pub fn Variable::update(self : Variable, definition : Json?) -> Unit {
         _ => ()
       }
       if members.contains("value") {
-        self.set(json_to_value(members.get("value")))
+        // Keep an explicit null raw for number-typed definitions so a
+        // document round trip stays stable; `get()` still coerces it to 0.
+        match (self.type_value, members.get("value")) {
+          (Number, Some(Json::Null)) => self.raw_value = Value(Json::null())
+          _ => self.set(json_to_value(members.get("value")))
+        }
       }
       if members.contains("system") {
         self.system_value = members.get("system")
@@ -335,11 +448,15 @@ pub fn Variable::to_json(self : Variable) -> Json {
     None => ()
   }
   fields.set("type", Json::string(self.type_name()))
-  match self.raw_value {
-    Value(Json::Number(value, ..)) if value != value =>
-      fields.set("value", Json::null())
-    Value(value) => fields.set("value", value)
-    Undefined => ()
+  match self.provider {
+    Some(_) => fields.set("value", Json::object({}))
+    None =>
+      match self.raw_value {
+        Value(Json::Number(value, ..)) if value != value =>
+          fields.set("value", Json::null())
+        Value(value) => fields.set("value", value)
+        Undefined => ()
+      }
   }
   match self.system_value {
     Some(value) => fields.set("system", value)
@@ -468,4 +585,29 @@ pub impl @property.PropertyItem for Variable with fn item_supports_update(_self)
 ///|
 pub impl @property.PropertyItem for Variable with fn item_update(self, source) {
   self.update(Some(source.to_json()))
+}
+
+///|
+/// Resolves the current full Variable model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn Variable::to_object_resolved(
+  self : Variable,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn Variable::find_substitutions(self : Variable) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

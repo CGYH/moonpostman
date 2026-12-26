@@ -7,6 +7,9 @@ pub struct Url {
   mut path_value : Array[String]?
   mut path_segments_value : Array[Json]?
   mut raw_value : String?
+  mut raw_snapshot : String?
+  mut sdk_null_fields : Map[String, Bool]
+  mut sdk_explicit_fields : Bool
   mut hash_value : String?
   mut host_value : Array[String]?
   mut query : @property.PropertyList[QueryParam]
@@ -29,6 +32,9 @@ pub fn Url::new(definition : Json) -> Url {
     path_value: None,
     path_segments_value: None,
     raw_value: None,
+    raw_snapshot: None,
+    sdk_null_fields: Map([]),
+    sdk_explicit_fields: false,
     hash_value: None,
     host_value: None,
     query: url_query_list([]),
@@ -69,6 +75,7 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
   self.base.retain_extensions(definition, [
     "raw", "auth", "protocol", "port", "path", "hash", "host", "query", "variable",
   ])
+  self.sdk_null_fields = Map([])
   match definition {
     Json::String(text) => {
       let parsed = Url::from_text(text)
@@ -77,7 +84,7 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
       self.port_value = parsed.port_value
       self.path_value = parsed.path_value
       self.path_segments_value = parsed.path_segments_value
-      self.raw_value = parsed.raw_value
+      self.raw_value = None
       self.hash_value = parsed.hash_value
       self.host_value = parsed.host_value
       self.query = parsed.query
@@ -88,85 +95,54 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
         Some(Json::String(value)) => Some(value)
         _ => None
       }
-      match self.raw_value {
-        Some(raw) if !members.contains("protocol") &&
-          !members.contains("host") &&
-          !members.contains("path") => {
-          let parsed = Url::from_text(raw)
-          self.auth_value = parsed.auth_value
-          self.protocol_value = parsed.protocol_value
-          self.port_value = parsed.port_value
-          self.path_value = parsed.path_value
-          self.hash_value = parsed.hash_value
-          self.host_value = parsed.host_value
-          self.query = parsed.query
-          self.variables = parsed.variables
+      self.sdk_explicit_fields = members.contains("auth") ||
+        members.contains("protocol") ||
+        members.contains("port") ||
+        members.contains("path") ||
+        members.contains("hash") ||
+        members.contains("host") ||
+        members.contains("query") ||
+        members.contains("variable")
+      // The fixed SDK ignores `raw` when constructing Url from an object.
+      // The document sidecar keeps it, but components below are driven by
+      // the explicit object fields only.
+      self.auth_value = members.get("auth")
+      match members.get("protocol") {
+        Some(Json::String(value)) => self.protocol_value = Some(value)
+        Some(Json::Null) => {
+          self.protocol_value = None
+          self.sdk_null_fields.set("protocol", true)
         }
-        _ => ()
+        _ => self.protocol_value = None
       }
-      if !members.contains("raw") {
-        self.auth_value = members.get("auth")
-      }
-      self.protocol_value = match members.get("protocol") {
-        Some(Json::String(value)) => Some(value)
-        _ if members.contains("raw") => self.protocol_value
-        _ => None
-      }
-      self.port_value = match members.get("port") {
-        Some(value) => Some(value)
-        None if members.contains("raw") => self.port_value
-        None => None
-      }
-      self.path_value = match members.get("path") {
-        Some(Json::String(path)) =>
-          if path.length() == 0 {
-            None
-          } else if path == "/" {
-            Some([""])
-          } else {
-            let value = if path.has_prefix("/") {
-              path[1:].to_owned()
-            } else {
-              path
-            }
-            Some(value.split("/").to_array().map(fn(x) { x.to_owned() }))
-          }
+      self.port_value = members.get("port")
+      self.path_value = None
+      self.path_segments_value = None
+      match members.get("path") {
+        Some(Json::String(path)) => self.path_value = path_string_parts(path)
         Some(Json::Array(parts)) => {
           self.path_segments_value = Some(parts)
-          Some(
-            parts.map(fn(part) {
-              match part {
-                Json::String(text) => text
-                Json::Object(fields) =>
-                  match fields.get("value") {
-                    Some(Json::String(text)) => text
-                    Some(value) => @variable.js_string(value)
-                    None => ""
-                  }
-                value => @variable.js_string(value)
-              }
-            }),
-          )
+          self.path_value = Some(path_array_parts(parts))
         }
-        _ if members.contains("raw") => {
-          self.path_segments_value = None
-          self.path_value
-        }
-        _ => {
-          self.path_segments_value = None
-          None
-        }
+        Some(Json::Null) => self.sdk_null_fields.set("path", true)
+        _ => ()
       }
-      self.hash_value = match members.get("hash") {
-        Some(Json::String(value)) => Some(value)
-        _ if members.contains("raw") => self.hash_value
-        _ => None
+      match members.get("hash") {
+        Some(Json::String(value)) => self.hash_value = Some(value)
+        Some(Json::Null) => {
+          self.hash_value = None
+          self.sdk_null_fields.set("hash", true)
+        }
+        _ => self.hash_value = None
       }
-      self.host_value = match members.get("host") {
-        Some(Json::String(host)) => Some(split_host(host))
-        Some(Json::Array(parts)) => Some(string_parts(parts))
-        _ if members.contains("raw") => self.host_value
-        _ => None
+      match members.get("host") {
+        Some(Json::String(host)) => self.host_value = Some(split_host(host))
+        Some(Json::Array(parts)) => self.host_value = Some(string_parts(parts))
+        Some(Json::Null) => {
+          self.host_value = None
+          self.sdk_null_fields.set("host", true)
+        }
+        _ => self.host_value = None
       }
       match members.get("query") {
         Some(Json::String(text)) =>
@@ -187,8 +163,7 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
           })
           self.query = url_query_list(entries)
         }
-        _ if !members.contains("raw") => self.query = url_query_list([])
-        _ => ()
+        _ => self.query = url_query_list([])
       }
       match members.get("variable") {
         Some(Json::Array(items)) => {
@@ -208,15 +183,45 @@ pub fn Url::update(self : Url, definition : Json) -> Unit {
           }
           self.variables = @variable.VariableList::new(values=definitions)
         }
-        _ if !members.contains("raw") =>
-          self.variables = @variable.VariableList::new()
-        _ => ()
+        _ => self.variables = @variable.VariableList::new()
       }
     }
     _ => ()
   }
   self.query.set_parent(self)
   self.variables.inner().set_parent(self)
+  self.raw_snapshot = match self.raw_value {
+    Some(_) => Some(self.to_sdk_json().stringify())
+    None => None
+  }
+}
+
+///|
+fn path_string_parts(path : String) -> Array[String]? {
+  if path.length() == 0 {
+    None
+  } else if path == "/" {
+    Some([""])
+  } else {
+    let value = if path.has_prefix("/") { path[1:].to_owned() } else { path }
+    Some(value.split("/").to_array().map(fn(x) { x.to_owned() }))
+  }
+}
+
+///|
+fn path_array_parts(parts : Array[Json]) -> Array[String] {
+  parts.map(fn(part) {
+    match part {
+      Json::String(text) => text
+      Json::Object(fields) =>
+        match fields.get("value") {
+          Some(Json::String(text)) => text
+          Some(value) => @variable.js_string(value)
+          None => ""
+        }
+      value => @variable.js_string(value)
+    }
+  })
 }
 
 ///|
@@ -455,6 +460,17 @@ pub fn Url::get_oauth1_base_url(self : Url) -> String {
 
 ///|
 pub fn Url::to_string(self : Url, force_protocol~ : Bool = false) -> String {
+  if self.raw_value is Some(raw) &&
+    !self.sdk_explicit_fields &&
+    self.protocol_value is None &&
+    self.auth_value is None &&
+    self.host_value is None &&
+    self.port_value is None &&
+    self.path_value is None &&
+    self.hash_value is None &&
+    self.query.count() == 0 {
+    return raw
+  }
   let builder = StringBuilder(capacity=64)
   let protocol = match self.protocol_value {
     Some(value) => Some(value)
@@ -526,6 +542,110 @@ pub fn Url::to_string(self : Url, force_protocol~ : Bool = false) -> String {
 }
 
 ///|
+pub fn Url::meta(self : Url, keys? : Array[String]) -> Map[String, Json] {
+  self.base.meta(keys?)
+}
+
+///|
+pub fn Url::parent(self : Url) -> &@property.PropertyOwner? {
+  self.base.parent()
+}
+
+///|
+pub fn Url::set_parent(self : Url, parent : &@property.PropertyOwner) -> Unit {
+  self.base.set_parent(parent)
+}
+
+///|
+pub fn Url::for_each_parent(
+  self : Url,
+  iterator : (&@property.PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  self.base.for_each_parent(iterator, with_root~)
+}
+
+///|
+pub fn Url::find_in_parents(self : Url, key : String) -> Json? {
+  self.base.find_in_parents(key)
+}
+
+///|
+pub fn Url::find_parent_containing(
+  self : Url,
+  predicate : (&@property.PropertyOwner) -> Bool,
+) -> &@property.PropertyOwner? {
+  self.base.find_parent_containing(predicate)
+}
+
+///|
+/// Strict SDK projection: like the fixed `PropertyBase.toJSON`, it never emits
+/// the document-only `raw` field and omits absent optional components. A raw
+/// object input has empty components and empty query/variable lists.
+pub fn Url::to_sdk_json(self : Url) -> Json {
+  let fields : Map[String, Json] = Map([])
+  match self.auth_value {
+    Some(value) => fields.set("auth", value)
+    None => ()
+  }
+  match self.protocol_value {
+    Some(value) => fields.set("protocol", Json::string(value))
+    None =>
+      if self.sdk_null_fields.get("protocol") == Some(true) {
+        fields.set("protocol", Json::null())
+      }
+  }
+  match self.port_value {
+    Some(value) => fields.set("port", value)
+    None => ()
+  }
+  match self.path_segments_value {
+    Some(parts) => fields.set("path", Json::array(parts))
+    None =>
+      match self.path_value {
+        Some(parts) => fields.set("path", Json::array(parts.map(Json::string)))
+        None =>
+          if self.sdk_null_fields.get("path") == Some(true) {
+            fields.set("path", Json::null())
+          }
+      }
+  }
+  match self.hash_value {
+    Some(value) => fields.set("hash", Json::string(value))
+    None =>
+      if self.sdk_null_fields.get("hash") == Some(true) {
+        fields.set("hash", Json::null())
+      }
+  }
+  match self.host_value {
+    Some(parts) => fields.set("host", Json::array(parts.map(Json::string)))
+    None =>
+      if self.sdk_null_fields.get("host") == Some(true) {
+        fields.set("host", Json::null())
+      }
+  }
+  fields.set("query", self.query.to_json())
+  fields.set("variable", self.variables.to_json())
+  Json::object(fields)
+}
+
+///|
+/// Document projection retains raw only while the current model still matches
+/// the snapshot taken when that raw value was accepted. Editing a path or
+/// query through the live model therefore invalidates the stale raw address.
+pub fn Url::to_document_json(self : Url) -> Json {
+  self.to_json()
+}
+
+///|
+fn Url::raw_is_current(self : Url) -> Bool {
+  match (self.raw_value, self.raw_snapshot) {
+    (Some(_), Some(snapshot)) => self.to_sdk_json().stringify() == snapshot
+    _ => false
+  }
+}
+
+///|
 pub fn Url::to_json(self : Url) -> Json {
   let fields : Map[String, Json] = Map([])
   match self.base.to_json() {
@@ -538,31 +658,42 @@ pub fn Url::to_json(self : Url) -> Json {
   }
   match self.protocol_value {
     Some(value) => fields.set("protocol", Json::string(value))
-    None => ()
+    None =>
+      if self.sdk_null_fields.get("protocol") == Some(true) {
+        fields.set("protocol", Json::null())
+      }
   }
   match self.port_value {
     Some(value) => fields.set("port", value)
     None => ()
   }
-  match self.raw_value {
-    Some(value) => fields.set("raw", Json::string(value))
-    None => ()
+  if self.raw_value is Some(_) && self.raw_is_current() {
+    fields.set("raw", Json::string(self.raw_value.unwrap()))
   }
   match self.path_segments_value {
     Some(parts) => fields.set("path", Json::array(parts))
     None =>
       match self.path_value {
         Some(parts) => fields.set("path", Json::array(parts.map(Json::string)))
-        None => ()
+        None =>
+          if self.sdk_null_fields.get("path") == Some(true) {
+            fields.set("path", Json::null())
+          }
       }
   }
   match self.hash_value {
     Some(value) => fields.set("hash", Json::string(value))
-    None => ()
+    None =>
+      if self.sdk_null_fields.get("hash") == Some(true) {
+        fields.set("hash", Json::null())
+      }
   }
   match self.host_value {
     Some(parts) => fields.set("host", Json::array(parts.map(Json::string)))
-    None => ()
+    None =>
+      if self.sdk_null_fields.get("host") == Some(true) {
+        fields.set("host", Json::null())
+      }
   }
   fields.set("query", self.query.to_json())
   fields.set("variable", self.variables.to_json())

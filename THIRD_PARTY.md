@@ -2,7 +2,9 @@
 
 MoonPostman is an independent MoonBit implementation of the Postman Collection
 v2.1 document format. The package does not redistribute source code, tests,
-fixtures, examples, documentation or schemas copied from another project.
+fixtures, examples, documentation or schemas copied from another project,
+except the HTTP reason/detail data, generated MIME/signature tables, the
+vendored encoding core and the generated Faker sample data identified below.
 Observable behavior and public test fixtures were used as compatibility
 references; no upstream JavaScript or npm dependency is linked or bundled.
 
@@ -30,12 +32,83 @@ for which the reviewed source snapshot did not provide a separate license file
 to accompany the document itself. The repository metadata statement is not
 represented here as a document-level legal certification.
 
+## Reference reason table
+
+| Project | Version | License | Role |
+| --- | --- | --- | --- |
+| [postmanlabs/http-reasons](https://github.com/postmanlabs/http-reasons) | 0.1.0 | Apache-2.0 | HTTP response reason names and detail text used by `Response.details()`. It is a Node dependency of the pinned reference implementation. |
+
+The generated `src/request/http_reasons.mbt` contains 69 name/detail pairs copied
+from the pinned `node_modules/http-reasons/db.json` (source SHA-256
+`810a2ba346c9c4b94a821adcc89129a0c4a1626580f18d9419938634c5677df1`). The same
+Apache-2.0 license text reproduced below applies to this data.
+
+## Vendored encoding core
+
+| Project | Version | License | Role |
+| --- | --- | --- | --- |
+| [LL728/moon_encoding](https://github.com/LL728/moon_encoding) | 0.3.0 | Apache-2.0; WHATWG encoding data BSD-3-Clause | WHATWG label and single-byte/multibyte decoder tables used by `Response.text`. |
+
+The production core files, `LICENSE`, `LICENSE-WHATWG`, `README.md` and
+`CHANGELOG.md` are vendored under `src/internal_encoding/`. The upstream
+`cmd/` command-line package, which referenced `moonbitlang/x/fs`, is excluded;
+the vendored core has no `moonbitlang/x` import and uses only the MoonBit core
+`debug` package. The encoding tables are generated WHATWG data under
+BSD-3-Clause; see the license files in that directory. No upstream
+`postman-collection` JavaScript is bundled.
+
+The vendored core covers WHATWG labels and codecs. `Response.text` adds a
+generated iconv-lite 0.6.3 SBCS table set (80 unique tables, 345 keys) plus
+alias/special-label handling (UTF-8/16/32, Shift_JIS, GBK, EUC-KR, Big5,
+windows-125x, ISO-8859-x numeric aliases, Latin-1, US-ASCII, base64 and hex).
+The generated table source is `src/internal_encoding/gen_iconv_sbcs.mbt`;
+iconv-lite's MIT license is reproduced in `LICENSE-iconv-lite` in that
+directory. All 413 audited decoder keys are reachable through the vendored core,
+generated tables and alias/special-label handling; the R2/R3 four-target
+consumers exercise real headers and the decoder table boundary.
+
+## MIME and file-signature data
+
+| Project | Version | License | Role |
+| --- | --- | --- | --- |
+| [mime](https://github.com/broofa/mime) | 3.0.0 | MIT | Forward MIME type to extension table used by `contentInfo`. |
+| [mime-format](https://github.com/postmanlabs/mime-format) | 2.0.2 | MIT | MIME type/format lookup and unknown-type guessing rules. |
+| [file-type](https://github.com/sindresorhus/file-type) | 3.9.0 | MIT | 58 file-signature rules used when Content-Type is absent. |
+
+The generated Moon tables live in `src/request/gen_mime_table.mbt` and
+`src/request/gen_sniff_rules.mbt`; the source licenses are copied as
+`src/request/LICENSE-mime`, `src/request/LICENSE-mime-format` and
+`src/request/LICENSE-file-type`. The upstream `mime._extensions`
+reverse table is not exposed by the SDK's content-info path; it is not used for
+type classification. These tables are generated from the pinned reference
+dependency versions and should be regenerated from those versions, not edited
+by hand.
+
+## Faker data
+
+| Project | Version | License | Role |
+| --- | --- | --- | --- |
+| [@faker-js/faker](https://github.com/faker-js/faker) | 5.5.3 | MIT | English-locale generator data and sample domains used for the 114 V2 dynamic-variable keys. |
+
+`src/property/dynamic_faker_data.mbt` is generated from the pinned Faker 5.5.3
+English locale generators; the source license is copied as
+`src/property/LICENSE-faker`. Each dataset key stores a fixed pool of real
+generated samples used for domain-preserving selection through the injected
+`random_unit` (24 samples, 32 for `$randomWords`, 12 for image data URI before
+the dynamic SVG path). UUID, boolean, semver, locale, avatar and date keys use
+explicit algorithms over the injected uuid/random/clock sources. No JS runtime
+or Faker package is linked at runtime. Date text uses a UTC `GMT+0000`
+Date.toString shape because MoonBit core has no local-timezone API.
+
 ## Runtime dependencies
 
-The package depends only on the MoonBit core library supplied by the MoonBit
-toolchain. The Node.js packages used by the reference implementation are not
-runtime dependencies and are not redistributed here. Dynamic faker generation,
-JavaScript execution and network transport are outside this package's scope.
+The package depends on the MoonBit core library supplied by the MoonBit
+toolchain and the vendored `src/internal_encoding` source and Faker data
+described above. No registry dependency is declared for the encoding or Faker
+data. The Node.js packages used by the reference implementation are not runtime
+dependencies and are not redistributed here, except the generated encoding
+tables and Faker sample data noted above. JavaScript execution and network
+transport are outside this package's scope.
 
 ## Reference implementation license
 

@@ -53,6 +53,7 @@ pub struct RequestAuth {
   property : @property.Property
   mut selected_type : String?
   definitions : Map[String, @variable.VariableList]
+  slot_names : Map[String, Bool]
 }
 
 ///|
@@ -64,6 +65,7 @@ pub fn RequestAuth::new(
     property: @property.Property::new(Some(definition)),
     selected_type: None,
     definitions: Map([]),
+    slot_names: Map([]),
   }
   match parent {
     Some(owner) => auth.property.set_parent(owner)
@@ -76,11 +78,7 @@ pub fn RequestAuth::new(
         _ => ()
       }
       members.each(fn(name, value) {
-        if name != "type" &&
-          (
-            StandardAuthType::parse(name) is Some(_) ||
-            Some(name) == auth.selected_type
-          ) {
+        if name != "type" && looks_like_auth_slot(name, value) {
           auth.update(value, type_=name)
         }
       })
@@ -88,6 +86,41 @@ pub fn RequestAuth::new(
     _ => ()
   }
   auth
+}
+
+///|
+/// A non-standard object can be either a custom auth slot or a document
+/// extension. Scalar-valued objects and arrays of key/value parameter objects
+/// are auth slots; nested extension objects stay on the Property base.
+fn looks_like_auth_slot(name : String, value : Json) -> Bool {
+  if StandardAuthType::parse(name) is Some(_) {
+    return true
+  }
+  match value {
+    Json::Array(items) => {
+      if items.length() == 0 {
+        return true
+      }
+      for item in items {
+        match item {
+          Json::Object(fields) => if !fields.contains("key") { return false }
+          _ => return false
+        }
+      }
+      true
+    }
+    Json::Object(fields) => {
+      let mut simple = true
+      fields.each(fn(_key, item) {
+        match item {
+          Json::Object(_) | Json::Array(_) => simple = false
+          _ => ()
+        }
+      })
+      simple
+    }
+    _ => false
+  }
 }
 
 ///|
@@ -162,6 +195,7 @@ fn RequestAuth::ensure_type(
   self : RequestAuth,
   name : String,
 ) -> @variable.VariableList {
+  self.slot_names.set(name, true)
   match self.definitions.get(name) {
     Some(parameters) => parameters
     None => {
@@ -229,6 +263,46 @@ pub fn RequestAuth::parameters(self : RequestAuth) -> @variable.VariableList? {
 }
 
 ///|
+/// Merges parameters from a VariableList into the selected (or named) auth
+/// slot. This is the typed equivalent of the upstream VariableList argument.
+pub fn RequestAuth::update_variables(
+  self : RequestAuth,
+  parameters : @variable.VariableList,
+  type_? : String,
+) -> Unit {
+  let name = match type_ {
+    Some(value) if value.length() > 0 => Some(value)
+    _ => self.selected_type
+  }
+  match name {
+    Some(value) if RequestAuth::is_valid_type(value) => {
+      let target = self.ensure_type(value)
+      let copies : Array[@variable.Variable] = []
+      for item in parameters.all() {
+        copies.push(@variable.Variable::new(Some(item.to_json())))
+      }
+      target.inner().assimilate_members(copies) catch {
+        _ => ()
+      }
+    }
+    _ => ()
+  }
+}
+
+///|
+pub fn RequestAuth::use_variables(
+  self : RequestAuth,
+  name : String,
+  parameters : @variable.VariableList,
+) -> Unit {
+  if !RequestAuth::is_valid_type(name) {
+    return
+  }
+  self.select(name)
+  self.update_variables(parameters, type_=name)
+}
+
+///|
 pub fn RequestAuth::parameters_of(
   self : RequestAuth,
   name : String,
@@ -253,12 +327,76 @@ pub fn RequestAuth::clear(self : RequestAuth, name : String) -> Unit {
 }
 
 ///|
+pub fn RequestAuth::describe(
+  self : RequestAuth,
+  content : String,
+  type_? : String,
+) -> Unit {
+  self.property.describe(content, type_?)
+}
+
+///|
+pub fn RequestAuth::describe_json(
+  self : RequestAuth,
+  definition : Json,
+  type_? : String,
+) -> Unit {
+  self.property.describe_json(definition, type_?)
+}
+
+///|
+pub fn RequestAuth::meta(
+  self : RequestAuth,
+  keys? : Array[String],
+) -> Map[String, Json] {
+  self.property.meta(keys?)
+}
+
+///|
+pub fn RequestAuth::parent(self : RequestAuth) -> &@property.PropertyOwner? {
+  self.property.parent()
+}
+
+///|
+pub fn RequestAuth::set_parent(
+  self : RequestAuth,
+  parent : &@property.PropertyOwner,
+) -> Unit {
+  self.property.set_parent(parent)
+}
+
+///|
+pub fn RequestAuth::for_each_parent(
+  self : RequestAuth,
+  iterator : (&@property.PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  self.property.for_each_parent(iterator, with_root~)
+}
+
+///|
+pub fn RequestAuth::find_in_parents(self : RequestAuth, key : String) -> Json? {
+  self.property.find_in_parents(key)
+}
+
+///|
+pub fn RequestAuth::find_parent_containing(
+  self : RequestAuth,
+  predicate : (&@property.PropertyOwner) -> Bool,
+) -> &@property.PropertyOwner? {
+  self.property.find_parent_containing(predicate)
+}
+
+///|
 pub fn RequestAuth::to_json(self : RequestAuth) -> Json {
   let fields : Map[String, Json] = Map([])
   match self.property.to_json() {
     Json::Object(members) =>
       members.each(fn(key, value) {
-        if key != "type" && key != "_" && StandardAuthType::parse(key) is None {
+        if key != "type" &&
+          key != "_" &&
+          !self.slot_names.contains(key) &&
+          StandardAuthType::parse(key) is None {
           fields.set(key, value)
         }
       })
@@ -312,7 +450,13 @@ pub impl @property.PropertyOwner for RequestAuth with fn owner_lookup(self, key)
   } else {
     match self.definitions.get(key) {
       Some(parameters) => Some(parameters.to_json())
-      None => @property.PropertyOwner::owner_lookup(self.property, key)
+      None =>
+        if self.slot_names.contains(key) ||
+          StandardAuthType::parse(key) is Some(_) {
+          None
+        } else {
+          @property.PropertyOwner::owner_lookup(self.property, key)
+        }
     }
   }
 }
@@ -328,4 +472,29 @@ pub impl @property.PropertyOwner for RequestAuth with fn owner_remove_member(
   target,
 ) {
   @property.PropertyOwner::owner_remove_member(self.property, target)
+}
+
+///|
+/// Resolves the current full RequestAuth model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn RequestAuth::to_object_resolved(
+  self : RequestAuth,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn RequestAuth::find_substitutions(self : RequestAuth) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

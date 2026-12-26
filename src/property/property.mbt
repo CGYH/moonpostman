@@ -252,7 +252,39 @@ pub fn Property::describe(
 }
 
 ///|
+/// Sets or updates the description from a JSON string or `{content,type}`
+/// definition, matching the reference `describe(content, type)` input.
+pub fn Property::describe_json(
+  self : Property,
+  definition : Json,
+  type_? : String,
+) -> Unit {
+  match self.description_value {
+    Some(description) => description.update_json(definition, type_?)
+    None => {
+      let description = Description::empty()
+      description.update_json(definition, type_?)
+      self.description_value = Some(description)
+    }
+  }
+}
+
+///|
 pub fn Property::description_content(self : Property) -> String? {
+  match self.description_value {
+    Some(description) =>
+      match description.content_value {
+        Some(Json::String(text)) => Some(text)
+        _ => None
+      }
+    None => None
+  }
+}
+
+///|
+/// Returns the raw description content JSON, including explicit non-string
+/// values and `null` from external documents.
+pub fn Property::description_content_json(self : Property) -> Json? {
   match self.description_value {
     Some(description) => description.content_value
     None => None
@@ -426,9 +458,32 @@ pub fn Property::to_object_resolved(
   scope? : &PropertyOwner,
   overrides~ : Array[&VariableSource] = [],
   ignore_own_variables~ : Bool = false,
+  dynamics? : DynamicVariables,
 ) -> Json raise PropertyError {
-  // Variable arrays are inputs to resolution, not fields in its result.
-  let reference = match self.to_json() {
+  to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+/// Shared current-object resolution: strips a top-level `variable` array,
+/// then resolves via the given owner/ancestor chain, explicit scope, overrides
+/// and default dynamic variables. Composite model types pass their full
+/// current `to_json()` here so edited child objects are visible.
+pub fn to_object_resolved_json(
+  reference_input : Json,
+  owner : &PropertyOwner,
+  scope? : &PropertyOwner,
+  overrides~ : Array[&VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : DynamicVariables,
+) -> Json raise PropertyError {
+  let reference = match reference_input {
     Json::Object(members) => {
       if members.get("variable") is Some(Json::Array(_)) {
         members.remove("variable")
@@ -438,11 +493,11 @@ pub fn Property::to_object_resolved(
     other => other
   }
   if ignore_own_variables {
-    return replace_substitutions_in(reference, overrides)
+    return replace_substitutions_in(reference, overrides, dynamics?)
   }
   let start : &PropertyOwner = match scope {
     Some(value) => value
-    None => self
+    None => owner
   }
   let mut found : &VariableSource? = None
   let mut found_owner : &PropertyOwner? = None
@@ -491,7 +546,7 @@ pub fn Property::to_object_resolved(
       sources.push(override_source)
     }
   }
-  replace_substitutions_in(reference, sources)
+  replace_substitutions_in(reference, sources, dynamics?)
 }
 
 ///|

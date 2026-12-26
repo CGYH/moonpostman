@@ -1,5 +1,53 @@
 # Acceptance record
 
+## Current local candidate — T3 / 2026-12-23
+
+This section records the current local uncommitted candidate, not a registry
+release. Sections below beginning with "Stage" or earlier release versions
+are historical records of earlier stages/releases and are not reused as
+current verification. Where an old historical paragraph says Faker generation
+is outside the package, the current section supersedes it.
+
+- Candidate: `public` HEAD `288f14d3b71a4c251dbbaef689b3117993e53f25` plus T1/T3
+  working-tree changes, module version `0.1.2`, deterministic tree manifest in
+  `work/完整移植方案B/进度/运行记录/T3-01-20261223-130000/out/candidate_manifest.json`.
+- Clean snapshot: copy of `public` excluding `_build`/`.git`; all four targets
+  run format/check/build/test/example from that snapshot. The observed counts
+  and hashes are recorded in the T3 run directory (`out/verification_runs.json`,
+  `out/candidate_manifest.json`, `out/package_list.txt`).
+- Public compatibility target: `postmanlabs/postman-collection` 5.3.1 at
+  `42072b6c56ea9dc1c13406e974673151e8daa0b5`. Current suite has 385 MoonBit
+  test blocks per target; the 301/311 figures in historical sections are not
+  current counts).
+- Dual views: old `to_json` calls are retained; `to_sdk_json` is the strict
+  SDK-normalized projection; `to_document_json` preserves document fields
+  (extensions, explicit nulls, raw-only body/document metadata). `Collection`
+  `to_json` is the normalized view while `to_document_json` preserves root `_`;
+  `Request`/`Response` expose both views. `Collection::from_document_json`
+  rejects malformed document structures; permissive constructors remain for
+  legacy calls.
+- Current capability additions: R2 encoding core/413 decoder keys, R3 956 MIME
+  keys/58 file signatures, R4 JSON/JSONP errors and reviver, R5 reasons/size/
+  timing, R6 seven offline response scenarios, M7 parent traversal/script
+  precedence, M8 Version semver/dual views, V2 all 118 dynamic keys
+  (Faker 5.5.3 English data with injected clock/random/UUID), V5 substitution
+  engine, V6 full-model resolution for 16 inherited types.
+- Supported backends: `wasm`, `wasm-gc`, `js`, `native`. No network, JS
+  runtime, script execution, real OAuth flow, or upstream npm package is
+  required at runtime. Vendored licenses and notices are in THIRD_PARTY.md and
+  `src/internal_encoding` / `src/property/LICENSE-faker`.
+- Reproduce from a clean snapshot of `public`:
+  - `moon fmt --check`
+  - `moon check --target all --deny-warn`
+  - per target: `moon build --target <t> --deny-warn`, `moon check --target <t> --deny-warn`, `moon test --target <t> --deny-warn`, `moon run examples/collection --target <t>`
+  - independent consumer: T2 boundary and T3 package-pointed consumer in the
+    run directory; `moon tree` must resolve the local snapshot module.
+- Known language/contract boundaries are listed in compliance and T1/T2/T3
+  receipts; they are not silently converted into passing compatibility
+  claims. T4 independent sign-off has not been performed.
+
+The following historical stage sections are retained for traceability.
+
 Neutral, reproducible record of what has been verified in this repository.
 Numbers and commands below were produced by the runs described, not estimated.
 

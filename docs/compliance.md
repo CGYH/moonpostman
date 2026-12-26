@@ -16,7 +16,8 @@ object-model scope, not an execution or transport engine.
 
 The table accounts for **static call sites**, including one environment-conditional `it`/`it.skip` site, not runtime test invocations.
 A declaration inside a JavaScript loop may generate several upstream runtime
-cases. One conditional call site may execute or be skipped by the environment. The MoonBit suite currently contains 311 test blocks, a different unit
+cases. One conditional call site may execute or be skipped by the environment. The MoonBit
+suite currently contains 385 test blocks, a different unit
 of measurement.
 
 ## Summary
@@ -27,10 +28,14 @@ of measurement.
 | DIFFERENT | 200 |
 | OUT_OF_SCOPE | 25 |
 | UPSTREAM_SKIPPED | 2 |
-| **Total** | **1,220** |
+| **Total** | **1,220** classified / **1,222** static |
 
 Of the 1,218 declarations not skipped upstream, 81.53% are MIGRATED. This is a
 statement about declaration-level evidence, not 81.53% runtime equivalence.
+The T1 re-audit also records two `util` nodeIt declarations (util:128/136) in
+the 1,222 static total; their classification is pending T2 and they are not
+silently counted as MIGRATED. The `content-info:29` conditional MP3 site is
+already one of the 48 content-info declarations.
 
 ## Per-file accounting
 
@@ -73,7 +78,7 @@ statement about declaration-level evidence, not 81.53% runtime equivalence.
 | variable-scope.test.js | 98 | 87 | 10 | 0 | 1 |
 | variable.test.js | 50 | 36 | 14 | 0 | 0 |
 | version.test.js | 12 | 10 | 2 | 0 | 0 |
-| **Total** | **1,220** | **993** | **200** | **25** | **2** |
+| **Total** | **1,220** classified / **1,222** static | **993** | **200** | **25** | **2** |
 
 ## Deliberate scope boundaries
 
@@ -81,7 +86,16 @@ statement about declaration-level evidence, not 81.53% runtime equivalence.
 | --- | --- |
 | Script execution | `Script` and `Event` are modeled and serialized; `exec` is not run. |
 | Network requests and Node transport | Request/response data is modeled; no request is sent and no fixture is fetched at runtime. |
-| Faker dynamic variables | Dynamic tokens remain unchanged unless an ordinary caller-provided variable resolves them; no generator is included. |
+| Faker dynamic variables | All 118 audited keys resolve: four V1 host/time keys plus 114 Faker 5.5.3 English keys. Dataset keys select fixed real-sample pools via injected random unit; UUID/boolean/semver/locale/avatar/image-data-URI/dates use injected sources. Unknown keys stay unresolved; overrides/disabled/repeated/document preservation tested. |
+| Substitution engine | Plain snapshot vs VariableList null/array/object rendering, root string/array rules for `replace_substitutions_in`, VariableScope string/array wrapping, 19-pass limit, token edge cases, closure/override/disabled/repeated evaluation, and all 118 dynamic keys through public replace paths are covered. Moon `replace_substitutions_in` root arrays become numeric-key objects, matching the reference static helper; VariableScope preserves wrapped arrays. |
+| Current-object resolution | 16 inherited composite types expose `to_object_resolved` and `find_substitutions` over their full current `to_json`, not only the base property projection. Request header/URL edits re-resolve and removals disappear; parent-chain root variables, explicit scope, overrides, ignore-own behavior and no-source errors are tested. Folder `variable` stays document/model-accessible but is deliberately not an SDK resolution source. |
+| Response charset decoding | Stream Buffer decoding uses the vendored WHATWG encoding core, generated iconv-lite SBCS tables and an alias/special-label layer; all 413 audited decoder keys are reachable. R3 real-header rerun is covered by the R3 consumer. |
+| Content info and signatures | MIME 3.0.0/mime-format 2.0.2 forward tables and 58 file-type 3.9.0 signature rules are generated; the reverse extension table has no SDK entry and is not used. |
+| JSON/JSONP parsing | BOM handling matches liquid-json 0.3.1 (including U+FEFF/U+BBBF and UTF-16/UTF-8 byte markers), comments/trailing commas are rejected, errors carry line/column/context, and optional reviver paths cover objects, arrays, root deletion and JSONP. |
+| Status, size and timing | The 69 http-reasons 0.1.0 names/details match the pinned database; 100–599 details fall back to code-only for unknown codes. Size follows JS numeric coercion; `size_json()` preserves string downloadedBytes/concatenated total, while typed `size()` is a numeric projection. timingPhases follows JS falsy secureConnect and NaN-to-null missing-field behavior. |
+| Response composition | R1 NodeResponse offline records cover the seven response scenarios (GET, form bytes, file data URI, duplicate headers, gzip, deflate, UTF-8). dataURI uses raw bytes, encoding honors non-empty Content-Encoding and body gzip detection, and Item/Collection SDK/document export round-trips responses, cookies, headers, timing, binary stream and original request. |
+| Collection tree and traversal | ItemGroup/Collection add `for_each_item_with_parent` and `for_each_item_group_with_parent`; leaf false stops only the current group loop, nested false does not stop outer layers, and group callbacks receive the immediate parent. Script exec is retained when src is added and blocked from later exec updates while src exists, matching the reference. |
+| Version and dual views | Version follows semver 7.7.1 for leading `v`, numeric components, prerelease/build identifiers and invalid resets; prerelease/build serialize as comma-joined strings (empty arrays stay arrays). SDK `to_json` normalizes root info/version and omits root `_`, while `to_document_json` preserves root metadata, explicit auth null and document-only fields; both read-modify-write paths are exercised by the package-external consumer. |
 | OAuth flows | OAuth 1/2 and other auth fields are modeled; authorization, callbacks, refresh and remote token exchange are not performed. |
 | postman-runtime | Not part of this package. |
 

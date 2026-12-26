@@ -670,7 +670,8 @@ test "request body empty string urlencoded and file content serialization" {
       "urlencoded": Json::string(""),
     }),
   )
-  assert_true(encoded.urlencoded() is None)
+  assert_true(encoded.urlencoded() is Some(_))
+  assert_eq(encoded.urlencoded().unwrap().count(), 0)
   assert_true(encoded.is_empty())
   let content = @request.RequestBody::new(
     Json::object({
@@ -738,4 +739,334 @@ test "request body owns parameter lists and normalises raw falsy values" {
   assert_true(body.formdata() is None)
   assert_true(body.file() is None)
   assert_true(body.graphql() is None)
+}
+
+///|
+test "query param constructs from text and update follows upstream fields" {
+  let no_equals = @request.QueryParam::new(Json::string("a"))
+  assert_eq(no_equals.key(), Some(Json::string("a")))
+  assert_eq(no_equals.value(), Some(Json::null()))
+  assert_eq(no_equals.to_string(), "a")
+  let empty_value = @request.QueryParam::new(Json::string("a="))
+  assert_eq(empty_value.value(), Some(Json::string("")))
+  assert_eq(empty_value.to_string(), "a=")
+  let equals_in_value = @request.QueryParam::new(Json::string("a=b=c"))
+  assert_eq(equals_in_value.key(), Some(Json::string("a")))
+  assert_eq(equals_in_value.value(), Some(Json::string("b=c")))
+  assert_eq(equals_in_value.to_string(), "a=b=c")
+
+  let param = @request.QueryParam::new(
+    Json::object({
+      "key": Json::string("a"),
+      "value": Json::string("1"),
+      "system": Json::boolean(true),
+      "disabled": Json::boolean(true),
+      "x-keep": Json::string("kept"),
+    }),
+  )
+  param.update(Json::string("b=2"))
+  assert_eq(param.key(), Some(Json::string("b")))
+  assert_eq(param.value(), Some(Json::string("2")))
+  assert_eq(param.system(), Some(Json::boolean(true)))
+  assert_true(param.disabled())
+  assert_true(param.strictly_disabled())
+  param.update(Json::object({ "key": Json::string("c") }))
+  assert_eq(param.key(), Some(Json::string("c")))
+  assert_eq(param.value(), None)
+  assert_eq(param.system(), Some(Json::boolean(true)))
+  param.update(
+    Json::object({ "value": Json::string("v"), "system": Json::null() }),
+  )
+  assert_eq(param.key(), None)
+  assert_eq(param.value(), Some(Json::string("v")))
+  assert_eq(param.system(), Some(Json::null()))
+  assert_true(param.disabled())
+  param.update(Json::null())
+  assert_eq(param.key(), None)
+  assert_eq(param.value(), None)
+  assert_true(param.strictly_disabled())
+  let json = param.to_json()
+  assert_eq(
+    @property.json_object_get(json, "x-keep"),
+    Some(Json::string("kept")),
+  )
+  assert_eq(
+    @property.json_object_get(json, "disabled"),
+    Some(Json::boolean(true)),
+  )
+}
+
+///|
+test "query param update trait does not overwrite disabled metadata" {
+  let target = @request.QueryParam::new(
+    Json::object({
+      "key": Json::string("a"),
+      "value": Json::string("old"),
+      "disabled": Json::boolean(true),
+    }),
+  )
+  let list = @property.PropertyList::new(
+    options=@property.ListOptions::new(
+      index_key="key",
+      allows_multiple_values=true,
+    ),
+    populate=[target],
+  )
+  let changed = list.upsert(
+    @request.QueryParam::new(
+      Json::object({
+        "key": Json::string("a"),
+        "value": Json::string("new"),
+        "disabled": Json::boolean(false),
+      }),
+    ),
+  )
+  assert_false(changed)
+  assert_eq(target.value(), Some(Json::string("new")))
+  assert_true(target.strictly_disabled())
+}
+
+///|
+test "query param exposes description and parent helpers through its property" {
+  let param = @request.QueryParam::new(
+    Json::object({ "key": Json::string("a"), "value": Json::string("1") }),
+  )
+  param.describe("updated description", type_="text/plain")
+  match @property.json_object_get(param.to_json(), "description") {
+    Some(Json::Object(fields)) => {
+      assert_eq(
+        fields.get("content"),
+        Some(Json::string("updated description")),
+      )
+      assert_eq(fields.get("type"), Some(Json::string("text/plain")))
+    }
+    _ => abort("query description must be exported")
+  }
+  assert_eq(param.meta(keys=["missing"]).length(), 0)
+  let url = @request.Url::new(
+    Json::object({ "host": Json::string("example.com") }),
+  )
+  param.set_parent(url)
+  assert_true(param.parent() is Some(_))
+  assert_true(param.find_in_parents("missing") is None)
+  assert_true(param.find_parent_containing(fn(_owner) { true }) is Some(_))
+}
+
+///|
+test "form param normalizes falsy values and preserves file metadata rules" {
+  for value in [Json::null(), Json::number(0), Json::boolean(false)] {
+    let param = @request.FormParam::new(
+      Json::object({ "key": Json::string("k"), "value": value }),
+    )
+    assert_eq(param.value(), Some(Json::string("")))
+    assert_eq(param.to_string(), "k=")
+    assert_eq(param.to_json().stringify(), "{\"key\":\"k\",\"value\":\"\"}")
+  }
+  let object_value = @request.FormParam::new(
+    Json::object({
+      "key": Json::string("k"),
+      "value": Json::object({ "nested": Json::number(1) }),
+    }),
+  )
+  assert_true(object_value.value() is Some(Json::Object(_)))
+  assert_eq(object_value.to_string(), "k=[object Object]")
+  let array_value = @request.FormParam::new(
+    Json::object({
+      "key": Json::string("k"),
+      "value": Json::array([Json::string("a"), Json::string("b")]),
+    }),
+  )
+  assert_true(array_value.value() is Some(Json::Array(_)))
+  let file = @request.FormParam::new(
+    Json::object({
+      "key": Json::string("upload"),
+      "value": Json::object({ "type": Json::string("Buffer") }),
+      "type": Json::string("file"),
+      "src": Json::string("/tmp/a.bin"),
+      "fileName": Json::string("a.bin"),
+      "contentType": Json::string("application/octet-stream"),
+    }),
+  )
+  let file_json = file.to_json()
+  assert_false(@property.json_object_has(file_json, "value"))
+  assert_eq(
+    @property.json_object_get(file_json, "fileName"),
+    Some(Json::string("a.bin")),
+  )
+  assert_eq(@request.FormParam::parse("a=b").length(), 0)
+  file.describe("file note")
+  assert_true(
+    @property.json_object_get(file.to_json(), "description") is Some(_),
+  )
+  assert_eq(file.meta(keys=["missing"]).length(), 0)
+  let url = @request.Url::new(Json::object({}))
+  file.set_parent(url)
+  assert_true(file.parent() is Some(_))
+}
+
+///|
+test "request body no-mode raw and empty mode branches follow fixed sdk" {
+  let no_mode = @request.RequestBody::new(
+    Json::object({ "raw": Json::string("hidden") }),
+  )
+  assert_eq(no_mode.mode(), None)
+  assert_eq(no_mode.to_string(), "")
+  assert_true(no_mode.is_empty())
+  assert_eq(no_mode.to_sdk_json(), Json::object({}))
+  assert_eq(
+    @property.json_object_get(no_mode.to_document_json(), "raw"),
+    Some(Json::string("hidden")),
+  )
+  assert_eq(no_mode.meta(keys=["missing"]).length(), 0)
+  let body_owner = @request.Url::new(
+    Json::object({ "host": Json::string("example.com") }),
+  )
+  no_mode.set_parent(body_owner)
+  assert_true(no_mode.parent() is Some(_))
+  assert_true(no_mode.find_parent_containing(fn(_owner) { true }) is Some(_))
+  let empty_urlencoded = @request.RequestBody::new(
+    Json::object({
+      "mode": Json::string("urlencoded"),
+      "urlencoded": Json::string(""),
+    }),
+  )
+  assert_eq(empty_urlencoded.urlencoded().unwrap().count(), 0)
+  let empty_formdata = @request.RequestBody::new(
+    Json::object({
+      "mode": Json::string("formdata"),
+      "formdata": Json::string(""),
+    }),
+  )
+  assert_eq(empty_formdata.formdata().unwrap().count(), 0)
+}
+
+///|
+test "request body graphql empty object keeps sdk non-empty state and filters extensions" {
+  let empty = @request.RequestBody::new(
+    Json::object({
+      "mode": Json::string("graphql"),
+      "graphql": Json::object({}),
+    }),
+  )
+  assert_false(empty.is_empty())
+  assert_eq(empty.graphql(), Some(Json::object({})))
+  assert_eq(
+    empty.to_sdk_json(),
+    Json::object({
+      "mode": Json::string("graphql"),
+      "graphql": Json::object({}),
+    }),
+  )
+  let extended = @request.RequestBody::new(
+    Json::object({
+      "mode": Json::string("graphql"),
+      "graphql": Json::object({
+        "query": Json::string("{ hello }"),
+        "x-extra": Json::string("kept"),
+      }),
+    }),
+  )
+  assert_eq(
+    extended.graphql(),
+    Some(Json::object({ "query": Json::string("{ hello }") })),
+  )
+  assert_eq(
+    @property.json_object_get(extended.to_sdk_json(), "graphql"),
+    Some(Json::object({ "query": Json::string("{ hello }") })),
+  )
+  assert_eq(
+    @property.json_object_get(
+      @property.json_object_get(extended.to_document_json(), "graphql").unwrap(),
+      "x-extra",
+    ),
+    Some(Json::string("kept")),
+  )
+}
+
+///|
+test "request body file content serialization follows string truthiness" {
+  let empty_content = @request.RequestBody::new(
+    Json::object({
+      "mode": Json::string("file"),
+      "file": Json::object({
+        "src": Json::string("fileSrc"),
+        "content": Json::string(""),
+      }),
+    }),
+  )
+  assert_eq(
+    @property.json_object_get(
+      @property.json_object_get(empty_content.to_json(), "file").unwrap(),
+      "content",
+    ),
+    Some(Json::string("")),
+  )
+  assert_false(empty_content.is_empty())
+  let binary_content = @request.RequestBody::new(
+    Json::object({
+      "mode": Json::string("file"),
+      "file": Json::object({
+        "content": Json::object({ "type": Json::string("Buffer") }),
+      }),
+    }),
+  )
+  let file_json = @property.json_object_get(binary_content.to_json(), "file").unwrap()
+  assert_false(@property.json_object_has(file_json, "content"))
+}
+
+///|
+test "request body switches modes twice without reviving old data" {
+  let body = @request.RequestBody::new(
+    Json::object({
+      "mode": Json::string("raw"),
+      "raw": Json::string("old raw"),
+      "graphql": Json::object({ "query": Json::string("old query") }),
+      "formdata": Json::array([
+        Json::object({
+          "key": Json::string("old"),
+          "value": Json::string("form"),
+        }),
+      ]),
+      "options": Json::object({ "raw": Json::object({}) }),
+    }),
+  )
+  body.update(
+    Json::object({
+      "mode": Json::string("urlencoded"),
+      "urlencoded": Json::string("new=value"),
+    }),
+  )
+  assert_eq(body.raw(), None)
+  assert_true(body.formdata() is None)
+  assert_true(body.graphql() is None)
+  assert_eq(body.urlencoded().unwrap().count(), 1)
+  assert_eq(body.options(), None)
+  body.update(
+    Json::object({
+      "mode": Json::string("formdata"),
+      "formdata": Json::array([
+        Json::object({
+          "key": Json::string("fresh"),
+          "value": Json::string("value"),
+          "disabled": Json::boolean(true),
+        }),
+      ]),
+    }),
+  )
+  assert_true(body.urlencoded() is None)
+  assert_eq(body.raw(), None)
+  assert_eq(body.formdata().unwrap().count(), 1)
+  let json = body.to_json()
+  assert_false(@property.json_object_has(json, "raw"))
+  assert_false(@property.json_object_has(json, "urlencoded"))
+  assert_true(@property.json_object_has(json, "formdata"))
+  let reread = @request.RequestBody::new(json)
+  assert_eq(reread.mode(), Some("formdata"))
+  assert_eq(reread.formdata().unwrap().count(), 1)
+  assert_true(
+    reread.formdata().unwrap().all()[0]
+    .to_json()
+    .stringify()
+    .contains("disabled"),
+  )
 }

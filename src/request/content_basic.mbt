@@ -8,8 +8,9 @@ pub struct Description {
 ///|
 pub fn Description::new(definition : Json) -> Description {
   let description = { content_value: None, mime_type: None, extra: Map([]), }
-  if @property.json_truthy(definition) {
-    description.update(definition)
+  match definition {
+    Json::String(_) => description.update(definition)
+    _ => if @property.json_truthy(definition) { description.update(definition) }
   }
   description
 }
@@ -66,6 +67,7 @@ pub fn Description::mime_type(self : Description) -> String? {
 pub fn Description::to_string(self : Description) -> String {
   match self.content_value {
     Some(Json::String(text)) => text
+    Some(Json::Null) => ""
     Some(value) => @variable.js_string(value)
     None => ""
   }
@@ -75,8 +77,14 @@ pub fn Description::to_string(self : Description) -> String {
 pub fn Description::to_json(self : Description) -> Json {
   let fields : Map[String, Json] = Map([])
   self.extra.each(fn(key, value) { fields.set(key, value) })
-  fields.set("content", self.content_value.unwrap_or(Json::null()))
-  fields.set("type", self.mime_type.map(Json::string).unwrap_or(Json::null()))
+  match self.content_value {
+    Some(value) => fields.set("content", value)
+    None => ()
+  }
+  match self.mime_type {
+    Some(value) => fields.set("type", Json::string(value))
+    None => ()
+  }
   Json::object(fields)
 }
 
@@ -155,13 +163,18 @@ fn Version::clear(self : Version) -> Unit {
 ///|
 fn Version::parse(self : Version, text : String) -> Unit {
   self.clear()
-  let build_index = text.find("+").unwrap_or(text.length())
-  let core_pre = text[:build_index].to_owned()
+  let trimmed = text.trim().to_owned()
+  let source = if trimmed.length() > 0 && trimmed.get(0) == Some(0x76) {
+    trimmed[1:].to_owned()
+  } else {
+    trimmed
+  }
+  let build_index = source.find("+").unwrap_or(source.length())
+  let core_pre = source[:build_index].to_owned()
   let pre_index = core_pre.find("-").unwrap_or(core_pre.length())
   let core = core_pre[:pre_index].to_owned()
   let parts = core.split(".").to_array()
   if parts.length() != 3 {
-    self.raw_value = Some(text)
     return
   }
   let major = parse_nonnegative(parts[0].to_owned())
@@ -169,36 +182,67 @@ fn Version::parse(self : Version, text : String) -> Unit {
   let patch = parse_nonnegative(parts[2].to_owned())
   match (major, minor, patch) {
     (Some(major), Some(minor), Some(patch)) => {
-      self.raw_value = Some(text)
-      self.major_value = Some(major)
-      self.minor_value = Some(minor)
-      self.patch_value = Some(patch)
-      self.string_value = Some(core_pre)
-      self.prerelease_value = if pre_index < core_pre.length() {
-        Some(
-          core_pre[pre_index + 1:]
-          .to_owned()
-          .split(",")
-          .to_array()
-          .map(fn(x) { x.to_owned() }),
-        )
+      let prerelease = if pre_index < core_pre.length() {
+        parse_semver_identifiers(core_pre[pre_index + 1:].to_owned(), true)
       } else {
         Some([])
       }
-      self.build_value = if build_index < text.length() {
-        Some(
-          text[build_index + 1:]
-          .to_owned()
-          .split(",")
-          .to_array()
-          .map(fn(x) { x.to_owned() }),
-        )
+      let build = if build_index < source.length() {
+        parse_semver_identifiers(source[build_index + 1:].to_owned(), false)
       } else {
         Some([])
+      }
+      match (prerelease, build) {
+        (Some(prerelease), Some(build)) => {
+          self.raw_value = Some(text)
+          self.major_value = Some(major)
+          self.minor_value = Some(minor)
+          self.patch_value = Some(patch)
+          self.string_value = Some(core_pre)
+          self.prerelease_value = Some(prerelease)
+          self.build_value = Some(build)
+        }
+        _ => ()
       }
     }
-    _ => self.raw_value = Some(text)
+    _ => ()
   }
+}
+
+///|
+fn parse_semver_identifiers(text : String, prerelease : Bool) -> Array[String]? {
+  if text.length() == 0 {
+    return None
+  }
+  let result : Array[String] = []
+  for part in text.split(".") {
+    let identifier = part.to_owned()
+    if identifier.length() == 0 {
+      return None
+    }
+    let mut all_digits = true
+    for ch in identifier {
+      let code = ch.to_int()
+      let alpha = (code >= 0x30 && code <= 0x39) ||
+        (code >= 0x41 && code <= 0x5A) ||
+        (code >= 0x61 && code <= 0x7A) ||
+        code == 0x2D
+      if !alpha {
+        return None
+      }
+      if code < 0x30 || code > 0x39 {
+        all_digits = false
+      }
+    }
+    if prerelease &&
+      all_digits &&
+      identifier.length() > 1 &&
+      identifier.get(0) == Some(0x30) {
+      return None
+    }
+    result.push(identifier)
+  }
+  Some(result)
 }
 
 ///|
@@ -249,6 +293,15 @@ fn strings_member(members : Map[String, Json], key : String) -> Array[String]? {
       Some(result)
     }
     _ => None
+  }
+}
+
+///|
+fn version_component_json(values : Array[String]) -> Json {
+  if values.length() == 0 {
+    Json::array([])
+  } else {
+    Json::string(values.join(","))
   }
 }
 
@@ -316,12 +369,11 @@ pub fn Version::to_json(self : Version) -> Json {
     None => ()
   }
   match self.prerelease_value {
-    Some(values) =>
-      fields.set("prerelease", Json::array(values.map(Json::string)))
+    Some(values) => fields.set("prerelease", version_component_json(values))
     None => ()
   }
   match self.build_value {
-    Some(values) => fields.set("build", Json::array(values.map(Json::string)))
+    Some(values) => fields.set("build", version_component_json(values))
     None => ()
   }
   match self.string_value {

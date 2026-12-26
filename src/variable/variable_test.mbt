@@ -303,6 +303,107 @@ test "variable nan and typed null stringify consistently" {
 }
 
 ///|
+test "variable lazy provider evaluates per read and survives type change" {
+  let calls = [0]
+  let variable = @variable.Variable::new_with_provider(
+    Some(
+      Json::object({
+        "key": Json::string("lazy"),
+        "type": Json::string("number"),
+      }),
+    ),
+    fn() {
+      calls[0] += 1
+      Json::string(calls[0].to_string())
+    },
+  )
+  assert_true(variable.has_provider())
+  assert_eq(variable.get(), @variable.Value(Json::number(1)))
+  assert_eq(variable.get(), @variable.Value(Json::number(2)))
+  assert_eq(calls[0], 2)
+  assert_eq(variable.value_of(), @variable.Value(Json::number(3)))
+  assert_eq(variable.to_string(), "4")
+  let list = @variable.VariableList::new()
+  list.add(variable)
+  assert_eq(list.replace("{{lazy}}"), "5")
+  assert_eq(calls[0], 5)
+  assert_eq(list.to_object().get("lazy"), Some(Json::number(6)))
+  let before_export = calls[0]
+  let exported = variable.to_json()
+  assert_eq(calls[0], before_export)
+  assert_eq(
+    @property.json_object_get(exported, "value"),
+    Some(Json::object({})),
+  )
+  let reimported = @variable.Variable::new(Some(exported))
+  assert_false(reimported.has_provider())
+  variable.set(@variable.Value(Json::number(9)))
+  assert_false(variable.has_provider())
+  assert_eq(variable.get(), @variable.Value(Json::number(9)))
+  assert_eq(calls[0], before_export)
+  let preserved = @variable.Variable::new_with_provider(
+    Some(
+      Json::object({
+        "key": Json::string("lazyBool"),
+        "type": Json::string("string"),
+      }),
+    ),
+    fn() {
+      calls[0] += 1
+      Json::string("foo")
+    },
+  )
+  let before_type_change = calls[0]
+  assert_eq(preserved.value_type(name="boolean"), "boolean")
+  assert_eq(calls[0], before_type_change)
+  assert_true(preserved.has_provider())
+  assert_eq(preserved.get(), @variable.Value(Json::boolean(true)))
+  assert_eq(calls[0], before_type_change + 1)
+}
+
+///|
+test "variable custom converter registration reads and writes" {
+  let upper = @variable.VariableConverter::new(
+    fn(value) {
+      match value {
+        @variable.Value(Json::String(text)) =>
+          @variable.Value(Json::string(text.to_upper()))
+        _ => value
+      }
+    },
+    fn(value) {
+      match value {
+        @variable.Value(Json::String(text)) =>
+          @variable.Value(Json::string(text.to_upper()))
+        _ => value
+      }
+    },
+  )
+  @variable.register_variable_type("Upper", upper)
+  assert_true(@variable.is_registered_variable_type("UPPER"))
+  let variable = @variable.Variable::from_parts(
+    "custom",
+    Json::string("abc"),
+    type_="UpPeR",
+  )
+  assert_eq(variable.type_name(), "upper")
+  assert_eq(variable.get(), @variable.Value(Json::string("ABC")))
+  variable.set(@variable.Value(Json::string("def")))
+  assert_eq(variable.get(), @variable.Value(Json::string("DEF")))
+  assert_eq(
+    @property.json_object_get(variable.to_json(), "type"),
+    Some(Json::string("upper")),
+  )
+  assert_eq(
+    @property.json_object_get(variable.to_json(), "value"),
+    Some(Json::string("DEF")),
+  )
+  @variable.unregister_variable_type("UPPER")
+  assert_false(@variable.is_registered_variable_type("upper"))
+  assert_eq(variable.type_name(), "upper")
+}
+
+///|
 test "variable array and object preserve malformed text until get" {
   let array = @variable.Variable::from_parts(
     "a",

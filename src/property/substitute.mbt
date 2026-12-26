@@ -79,7 +79,10 @@ pub impl VariableSource for VariableSnapshot with fn variable_lookup(self, key) 
   while index >= 0 {
     let entry = self.entries[index]
     if entry.key == key && !entry.disabled {
-      return Some(entry.value)
+      match entry.value {
+        Json::Null => return None
+        value => return Some(value)
+      }
     }
     index -= 1
   }
@@ -95,6 +98,23 @@ pub let subreplace_limit : Int32 = 19
 /// replaces all resolvable tokens; the loop stops after 19 passes, matching the
 /// reference substitutor.
 pub fn replace_substitutions(
+  text : String,
+  sources : Array[&VariableSource],
+  dynamics? : DynamicVariables,
+) -> String {
+  let all : Array[&VariableSource] = []
+  for source in sources {
+    all.push(source)
+  }
+  match dynamics {
+    Some(value) => all.push(value)
+    None => all.push(DynamicVariables::host())
+  }
+  replace_substitutions_with_sources(text, all)
+}
+
+///|
+fn replace_substitutions_with_sources(
   text : String,
   sources : Array[&VariableSource],
 ) -> String {
@@ -118,23 +138,70 @@ pub fn replace_substitutions(
 pub fn replace_substitutions_in(
   value : Json,
   sources : Array[&VariableSource],
+  dynamics? : DynamicVariables,
+) -> Json {
+  let all : Array[&VariableSource] = []
+  for source in sources {
+    all.push(source)
+  }
+  match dynamics {
+    Some(value) => all.push(value)
+    None => all.push(DynamicVariables::host())
+  }
+  replace_substitutions_in_with_sources(value, all)
+}
+
+///|
+fn replace_substitutions_in_with_sources(
+  value : Json,
+  sources : Array[&VariableSource],
 ) -> Json {
   match value {
     Json::Object(members) => {
       let result : Map[String, Json] = Map([])
       members.each(fn(key, item) {
-        result.set(key, replace_substitutions_in(item, sources))
+        result.set(key, replace_value_with_sources(item, sources))
       })
       Json::object(result)
     }
     Json::Array(items) => {
+      // The reference static helper merges a root array into a fresh object:
+      // keys become "0", "1", ... while nested arrays inside objects/arrays
+      // keep their array shape. VariableScope wraps string/array roots before
+      // calling this helper, so scope.replaceIn preserves the wrapper value.
+      let result : Map[String, Json] = Map([])
+      for index, item in items {
+        result.set(index.to_string(), replace_value_with_sources(item, sources))
+      }
+      Json::object(result)
+    }
+    Json::String(_) => value
+    scalar => scalar
+  }
+}
+
+///|
+fn replace_value_with_sources(
+  value : Json,
+  sources : Array[&VariableSource],
+) -> Json {
+  match value {
+    Json::String(text) =>
+      Json::string(replace_substitutions_with_sources(text, sources))
+    Json::Array(items) => {
       let result : Array[Json] = []
       for item in items {
-        result.push(replace_substitutions_in(item, sources))
+        result.push(replace_value_with_sources(item, sources))
       }
       Json::array(result)
     }
-    Json::String(text) => Json::string(replace_substitutions(text, sources))
+    Json::Object(members) => {
+      let result : Map[String, Json] = Map([])
+      members.each(fn(key, item) {
+        result.set(key, replace_value_with_sources(item, sources))
+      })
+      Json::object(result)
+    }
     scalar => scalar
   }
 }
@@ -322,6 +389,29 @@ fn json_replacement_text(value : Json) -> String? {
     Json::Number(number, ..) => Some(Json::number(number).stringify())
     Json::True => Some("true")
     Json::False => Some("false")
-    _ => None
+    Json::Null => Some("null")
+    Json::Object(_) => Some("[object Object]")
+    Json::Array(items) => Some(json_array_text(items))
   }
+}
+
+///|
+fn json_array_text(items : Array[Json]) -> String {
+  let builder = StringBuilder(capacity=32)
+  for index, item in items {
+    if index > 0 {
+      builder.write_char(',')
+    }
+    match item {
+      Json::String(text) => builder.write_string(text)
+      Json::Number(number, ..) =>
+        builder.write_string(Json::number(number).stringify())
+      Json::True => builder.write_string("true")
+      Json::False => builder.write_string("false")
+      Json::Null => ()
+      Json::Object(_) => builder.write_string("[object Object]")
+      Json::Array(values) => builder.write_string(json_array_text(values))
+    }
+  }
+  builder.to_string()
 }

@@ -8,7 +8,7 @@ pub struct Item {
 }
 
 ///|
-pub fn Item::new(definition : Json) -> Item {
+pub fn Item::new(definition : Json, id_source? : @property.IdSource) -> Item {
   let item = {
     property: @property.Property::new(Some(definition)),
     request_value: None,
@@ -18,7 +18,7 @@ pub fn Item::new(definition : Json) -> Item {
     events_value: EventList::new(),
     protocol_profile_value: None,
   }
-  ensure_generated_id(item.property)
+  ensure_generated_id(item.property, id_source?)
   match definition {
     Json::Object(members) => {
       let request = Request::new(members.get("request").unwrap_or(Json::null()))
@@ -28,7 +28,7 @@ pub fn Item::new(definition : Json) -> Item {
         Some(Json::Array(values)) => {
           let responses : Array[Response] = []
           for value in values {
-            responses.push(Response::new(value))
+            responses.push(Response::new(value, id_source?))
           }
           item.responses_value = @property.PropertyList::new(
             parent=item,
@@ -373,4 +373,29 @@ pub impl @property.PropertyItem for Item with fn item_supports_update(_self) {
 ///|
 pub impl @property.PropertyItem for Item with fn item_update(_self, _source) {
 
+}
+
+///|
+/// Resolves the current full Item model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn Item::to_object_resolved(
+  self : Item,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn Item::find_substitutions(self : Item) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

@@ -14,7 +14,10 @@ pub struct ItemGroup {
 }
 
 ///|
-pub fn ItemGroup::new(definition : Json) -> ItemGroup {
+pub fn ItemGroup::new(
+  definition : Json,
+  id_source? : @property.IdSource,
+) -> ItemGroup {
   let group = {
     property: @property.Property::new(Some(definition)),
     entries_value: @property.PropertyList::new(
@@ -24,7 +27,7 @@ pub fn ItemGroup::new(definition : Json) -> ItemGroup {
     events_value: EventList::new(),
     protocol_profile_value: None,
   }
-  ensure_generated_id(group.property)
+  ensure_generated_id(group.property, id_source?)
   match definition {
     Json::Object(members) => {
       match members.get("item") {
@@ -34,8 +37,8 @@ pub fn ItemGroup::new(definition : Json) -> ItemGroup {
             match value {
               Json::Object(fields) if @property.json_truthy(
                   fields.get("item").unwrap_or(Json::null()),
-                ) => entries.push(GroupItem(ItemGroup::new(value)))
-              _ => entries.push(RequestItem(Item::new(value)))
+                ) => entries.push(GroupItem(ItemGroup::new(value, id_source?)))
+              _ => entries.push(RequestItem(Item::new(value, id_source?)))
             }
           }
           group.entries_value = @property.PropertyList::new(
@@ -117,10 +120,24 @@ pub fn ItemGroup::for_each_item(
   self : ItemGroup,
   callback : (Item) -> Unit,
 ) -> Unit {
+  self.for_each_item_with_parent(fn(item, _group) {
+    callback(item)
+    true
+  })
+}
+
+///|
+/// Visits leaf items depth-first with the immediate parent group. Returning
+/// false stops the current group's loop only; a false return inside a nested
+/// group does not stop the outer group loop (upstream forEachItem behavior).
+pub fn ItemGroup::for_each_item_with_parent(
+  self : ItemGroup,
+  callback : (Item, ItemGroup) -> Bool,
+) -> Unit {
   for entry in self.entries_value.all() {
     match entry {
-      RequestItem(item) => callback(item)
-      GroupItem(group) => group.for_each_item(callback)
+      RequestItem(item) => if !callback(item, self) { break }
+      GroupItem(group) => group.for_each_item_with_parent(callback)
     }
   }
 }
@@ -130,11 +147,21 @@ pub fn ItemGroup::for_each_item_group(
   self : ItemGroup,
   callback : (ItemGroup) -> Unit,
 ) -> Unit {
+  self.for_each_item_group_with_parent(fn(group, _parent) { callback(group) })
+}
+
+///|
+/// Recurses into child groups before invoking the callback for the group and
+/// its immediate parent group.
+pub fn ItemGroup::for_each_item_group_with_parent(
+  self : ItemGroup,
+  callback : (ItemGroup, ItemGroup) -> Unit,
+) -> Unit {
   for entry in self.entries_value.all() {
     match entry {
       GroupItem(group) => {
-        group.for_each_item_group(callback)
-        callback(group)
+        group.for_each_item_group_with_parent(callback)
+        callback(group, self)
       }
       RequestItem(_) => ()
     }
@@ -322,7 +349,14 @@ pub impl @property.PropertyOwner for ItemGroup with fn owner_lookup(self, key) {
 }
 
 ///|
-pub impl @property.PropertyOwner for ItemGroup with fn owner_variables(self) {
+pub impl @property.PropertyOwner for ItemGroup with fn owner_variables(_self) {
+  None
+}
+
+///|
+/// Folder variables remain reachable on the model/document for inspection,
+/// but the SDK resolution chain does not treat them as variables.
+pub fn ItemGroup::variables(self : ItemGroup) -> &@property.VariableSource? {
   self.property.variables()
 }
 
@@ -488,4 +522,29 @@ pub impl @property.PropertyOwner for GroupEntry with fn owner_remove_member(
     GroupItem(group) =>
       @property.PropertyOwner::owner_remove_member(group, target)
   }
+}
+
+///|
+/// Resolves the current full ItemGroup model, not only its base property
+/// projection, using its owner/ancestor variable chain.
+pub fn ItemGroup::to_object_resolved(
+  self : ItemGroup,
+  scope? : &@property.PropertyOwner,
+  overrides~ : Array[&@property.VariableSource] = [],
+  ignore_own_variables~ : Bool = false,
+  dynamics? : @property.DynamicVariables,
+) -> Json raise @property.PropertyError {
+  @property.to_object_resolved_json(
+    self.to_json(),
+    self,
+    scope?,
+    overrides~,
+    ignore_own_variables~,
+    dynamics?,
+  )
+}
+
+///|
+pub fn ItemGroup::find_substitutions(self : ItemGroup) -> Array[String] {
+  @property.find_substitutions(self.to_json())
 }

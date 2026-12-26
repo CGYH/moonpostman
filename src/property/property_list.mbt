@@ -56,6 +56,7 @@ pub struct PropertyList[T] {
   mut parent_ref : &PropertyOwner?
   members : Array[T]
   reference : Map[String, Array[T]]
+  reference_override : Map[String, T]
   options : ListOptions
   mut unparse : ((Array[T]) -> String)?
 }
@@ -71,6 +72,7 @@ pub fn[T : PropertyItem] PropertyList::new(
     parent_ref: parent,
     members: [],
     reference: Map([]),
+    reference_override: Map([]),
     options: match options {
       Some(value) => value
       None => ListOptions::new()
@@ -121,6 +123,7 @@ fn[T : PropertyItem] PropertyList::rebuild_reference(
   self : PropertyList[T],
 ) -> Unit {
   self.reference.clear()
+  self.reference_override.clear()
   for item in self.members {
     match item.item_index_value(self.options.index_key) {
       Some(raw) =>
@@ -441,11 +444,27 @@ pub fn[T] PropertyList::all(self : PropertyList[T]) -> Array[T] {
 }
 
 ///|
+/// Pins the reference returned by `one` for a normalized key. This mirrors
+/// VariableList.oneNormalizedVariable writing the earlier enabled duplicate
+/// back into its reference map; any list mutation rebuild clears the pin.
+pub fn[T] PropertyList::pin_reference(
+  self : PropertyList[T],
+  key : String,
+  item : T,
+) -> Unit {
+  self.reference_override.set(self.normalized_key(key), item)
+}
+
+///|
 pub fn[T : PropertyItem] PropertyList::one(
   self : PropertyList[T],
   key : String,
 ) -> T? {
   let normalized = self.normalized_key(key)
+  match self.reference_override.get(normalized) {
+    Some(item) => return Some(item)
+    None => ()
+  }
   let mut index = self.members.length() - 1
   while index >= 0 {
     match self.members[index].item_index_value(self.options.index_key) {
@@ -583,6 +602,132 @@ pub fn[T : PropertyItem] PropertyList::has_value(
         }
       }
   }
+}
+
+///|
+/// Typed indexed iteration with the reference false short-circuit. The old
+/// `each` closure remains available for callers that only need the member.
+pub fn[T] PropertyList::each_with_index(
+  self : PropertyList[T],
+  iterator : (T, Int32, PropertyList[T]) -> Bool,
+) -> Unit {
+  let mut index = 0
+  while index < self.members.length() {
+    let item = self.members[index]
+    if !iterator(item, index, self) {
+      break
+    }
+    index += 1
+  }
+}
+
+///|
+pub fn[T] PropertyList::filter_with_index(
+  self : PropertyList[T],
+  rule : (T, Int32, PropertyList[T]) -> Bool,
+) -> Array[T] {
+  let result : Array[T] = []
+  let mut index = 0
+  while index < self.members.length() {
+    let item = self.members[index]
+    if rule(item, index, self) {
+      result.push(item)
+    }
+    index += 1
+  }
+  result
+}
+
+///|
+pub fn[T] PropertyList::find_with_index(
+  self : PropertyList[T],
+  rule : (T, Int32, PropertyList[T]) -> Bool,
+) -> T? {
+  let mut index = 0
+  while index < self.members.length() {
+    let item = self.members[index]
+    if rule(item, index, self) {
+      return Some(item)
+    }
+    index += 1
+  }
+  None
+}
+
+///|
+pub fn[T, R] PropertyList::map_with_index(
+  self : PropertyList[T],
+  iterator : (T, Int32, PropertyList[T]) -> R,
+) -> Array[R] {
+  let result : Array[R] = []
+  let mut index = 0
+  while index < self.members.length() {
+    result.push(iterator(self.members[index], index, self))
+    index += 1
+  }
+  result
+}
+
+///|
+pub fn[T, R] PropertyList::reduce_with_index(
+  self : PropertyList[T],
+  iterator : (R, T, Int32, PropertyList[T]) -> R,
+  accumulator : R,
+) -> R {
+  let mut result = accumulator
+  let mut index = 0
+  while index < self.members.length() {
+    result = iterator(result, self.members[index], index, self)
+    index += 1
+  }
+  result
+}
+
+///|
+/// Lists have no own definition metadata; the typed equivalent of the
+/// inherited PropertyBase meta accessor is an empty map.
+pub fn[T] PropertyList::meta(
+  self : PropertyList[T],
+  keys? : Array[String],
+) -> Map[String, Json] {
+  let _ = self
+  let _ = keys
+  let result : Map[String, Json] = Map([])
+  result
+}
+
+///|
+/// Returns the effective parent of a list (skipping an intermediate list owner),
+/// matching the PropertyBase parent chain contract.
+pub fn[T : PropertyItem] PropertyList::parent(
+  self : PropertyList[T],
+) -> &PropertyOwner? {
+  owner_parent(self)
+}
+
+///|
+pub fn[T : PropertyItem] PropertyList::for_each_parent(
+  self : PropertyList[T],
+  iterator : (&PropertyOwner) -> Unit,
+  with_root~ : Bool = false,
+) -> Unit {
+  owner_for_each_parent(self, iterator, with_root~)
+}
+
+///|
+pub fn[T : PropertyItem] PropertyList::find_in_parents(
+  self : PropertyList[T],
+  key : String,
+) -> Json? {
+  owner_find_in_parents(self, key)
+}
+
+///|
+pub fn[T : PropertyItem] PropertyList::find_parent_containing(
+  self : PropertyList[T],
+  predicate : (&PropertyOwner) -> Bool,
+) -> &PropertyOwner? {
+  owner_find_parent_containing(self, predicate)
 }
 
 ///|
