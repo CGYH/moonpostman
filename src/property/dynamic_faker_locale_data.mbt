@@ -917,3 +917,384 @@ fn faker_locale_example_email() -> Array[String] {
 fn faker_locale_domain_suffix() -> Array[String] {
   ["com", "biz", "info", "name", "net", "org"]
 }
+
+///|
+fn faker_locale_abbreviation() -> Array[String] {
+  [
+    "TCP", "HTTP", "SDD", "RAM", "GB", "CSS", "SSL", "AGP", "SQL", "FTP", "PCI",
+    "AI", "ADP", "RSS", "XML", "EXE", "COM", "HDD", "THX", "SMTP", "SMS", "USB",
+    "PNG", "SAS", "IB", "SCSI", "JSON", "XSS", "JBOD",
+  ]
+}
+
+///|
+fn faker_locale_adjective() -> Array[String] {
+  [
+    "auxiliary", "primary", "back-end", "digital", "open-source", "virtual", "cross-platform",
+    "redundant", "online", "haptic", "multi-byte", "bluetooth", "wireless", "1080p",
+    "neural", "optical", "solid state", "mobile",
+  ]
+}
+
+///|
+fn faker_locale_noun() -> Array[String] {
+  [
+    "driver", "protocol", "bandwidth", "panel", "microchip", "program", "port", "card",
+    "array", "interface", "system", "sensor", "firewall", "hard drive", "pixel",
+    "alarm", "feed", "monitor", "application", "transmitter", "bus", "circuit", "capacitor",
+    "matrix",
+  ]
+}
+
+///|
+fn faker_locale_verb() -> Array[String] {
+  [
+    "back up", "bypass", "hack", "override", "compress", "copy", "navigate", "index",
+    "connect", "generate", "quantify", "calculate", "synthesize", "input", "transmit",
+    "program", "reboot", "parse",
+  ]
+}
+
+///|
+fn faker_locale_ingverb() -> Array[String] {
+  [
+    "backing up", "bypassing", "hacking", "overriding", "compressing", "copying",
+    "navigating", "indexing", "connecting", "generating", "quantifying", "calculating",
+    "synthesizing", "transmitting", "programming", "parsing",
+  ]
+}
+
+///|
+fn faker_locale_color() -> Array[String] {
+  [
+    "red", "green", "blue", "yellow", "purple", "mint green", "teal", "white", "black",
+    "orange", "pink", "grey", "maroon", "violet", "turquoise", "tan", "sky blue",
+    "salmon", "plum", "orchid", "olive", "magenta", "lime", "ivory", "indigo", "gold",
+    "fuchsia", "cyan", "azure", "lavender", "silver",
+  ]
+}
+
+///|
+fn faker_locale_department() -> Array[String] {
+  [
+    "Books", "Movies", "Music", "Games", "Electronics", "Computers", "Home", "Garden",
+    "Tools", "Grocery", "Health", "Beauty", "Toys", "Kids", "Baby", "Clothing", "Shoes",
+    "Jewelery", "Sports", "Outdoors", "Automotive", "Industrial",
+  ]
+}
+
+///|
+fn faker_locale_product_adjective() -> Array[String] {
+  [
+    "Small", "Ergonomic", "Rustic", "Intelligent", "Gorgeous", "Incredible", "Fantastic",
+    "Practical", "Sleek", "Awesome", "Generic", "Handcrafted", "Handmade", "Licensed",
+    "Refined", "Unbranded", "Tasty",
+  ]
+}
+
+///|
+fn faker_locale_product_material() -> Array[String] {
+  [
+    "Steel", "Wooden", "Concrete", "Plastic", "Cotton", "Granite", "Rubber", "Metal",
+    "Soft", "Fresh", "Frozen",
+  ]
+}
+
+///|
+fn faker_locale_product() -> Array[String] {
+  [
+    "Chair", "Car", "Computer", "Keyboard", "Mouse", "Bike", "Ball", "Gloves", "Pants",
+    "Shirt", "Table", "Shoes", "Hat", "Towels", "Soap", "Tuna", "Chicken", "Fish",
+    "Cheese", "Bacon", "Pizza", "Salad", "Sausages", "Chips",
+  ]
+}
+
+///|
+fn faker_locale_company_suffix() -> Array[String] {
+  ["Inc", "and Sons", "LLC", "Group"]
+}
+
+///|
+fn faker_locale_catch_phrase_adjective() -> Array[String] {
+  [
+    "Adaptive", "Advanced", "Ameliorated", "Assimilated", "Automated", "Balanced",
+    "Business-focused", "Centralized", "Cloned", "Compatible", "Configurable", "Cross-group",
+    "Cross-platform", "Customer-focused", "Customizable", "Decentralized", "De-engineered",
+    "Devolved", "Digitized", "Distributed", "Diverse", "Down-sized", "Enhanced",
+    "Enterprise-wide", "Ergonomic", "Exclusive", "Expanded", "Extended", "Face to face",
+    "Focused", "Front-line", "Fully-configurable", "Function-based", "Fundamental",
+    "Future-proofed", "Grass-roots", "Horizontal", "Implemented", "Innovative", "Integrated",
+    "Intuitive", "Inverse", "Managed", "Mandatory", "Monitored", "Multi-channelled",
+    "Multi-lateral", "Multi-layered", "Multi-tiered", "Networked", "Object-based",
+    "Open-architected", "Open-source", "Operative", "Optimized", "Optional", "Organic",
+    "Organized", "Persevering", "Persistent", "Phased", "Polarised", "Pre-emptive",
+    "Proactive", "Profit-focused", "Profound", "Programmable", "Progressive", "Public-key",
+    "Quality-focused", "Reactive", "Realigned", "Re-contextualized", "Re-engineered",
+    "Reduced", "Reverse-engineered", "Right-sized", "Robust", "Seamless", "Secured",
+    "Self-enabling", "Sharable", "Stand-alone", "Streamlined", "Switchable", "Synchronised",
+    "Synergistic", "Synergized", "Team-oriented", "Total", "Triple-buffered", "Universal",
+    "Up-sized", "Upgradable", "User-centric", "User-friendly", "Versatile", "Virtual",
+    "Visionary", "Vision-oriented",
+  ]
+}
+
+///|
+fn faker_locale_catch_phrase_descriptor() -> Array[String] {
+  [
+    "24 hour", "24/7", "3rd generation", "4th generation", "5th generation", "6th generation",
+    "actuating", "analyzing", "asymmetric", "asynchronous", "attitude-oriented",
+    "background", "bandwidth-monitored", "bi-directional", "bifurcated", "bottom-line",
+    "clear-thinking", "client-driven", "client-server", "coherent", "cohesive", "composite",
+    "context-sensitive", "contextually-based", "content-based", "dedicated", "demand-driven",
+    "didactic", "directional", "discrete", "disintermediate", "dynamic", "eco-centric",
+    "empowering", "encompassing", "even-keeled", "executive", "explicit", "exuding",
+    "fault-tolerant", "foreground", "fresh-thinking", "full-range", "global", "grid-enabled",
+    "heuristic", "high-level", "holistic", "homogeneous", "human-resource", "hybrid",
+    "impactful", "incremental", "intangible", "interactive", "intermediate", "leading edge",
+    "local", "logistical", "maximized", "methodical", "mission-critical", "mobile",
+    "modular", "motivating", "multimedia", "multi-state", "multi-tasking", "national",
+    "needs-based", "neutral", "next generation", "non-volatile", "object-oriented",
+    "optimal", "optimizing", "radical", "real-time", "reciprocal", "regional", "responsive",
+    "scalable", "secondary", "solution-oriented", "stable", "static", "systematic",
+    "systemic", "system-worthy", "tangible", "tertiary", "transitional", "uniform",
+    "upward-trending", "user-facing", "value-added", "web-enabled", "well-modulated",
+    "zero administration", "zero defect", "zero tolerance",
+  ]
+}
+
+///|
+fn faker_locale_catch_phrase_noun() -> Array[String] {
+  [
+    "ability", "access", "adapter", "algorithm", "alliance", "analyzer", "application",
+    "approach", "architecture", "archive", "artificial intelligence", "array", "attitude",
+    "benchmark", "budgetary management", "capability", "capacity", "challenge", "circuit",
+    "collaboration", "complexity", "concept", "conglomeration", "contingency", "core",
+    "customer loyalty", "database", "data-warehouse", "definition", "emulation",
+    "encoding", "encryption", "extranet", "firmware", "flexibility", "focus group",
+    "forecast", "frame", "framework", "function", "functionalities", "Graphic Interface",
+    "groupware", "Graphical User Interface", "hardware", "help-desk", "hierarchy",
+    "hub", "implementation", "info-mediaries", "infrastructure", "initiative", "installation",
+    "instruction set", "interface", "internet solution", "intranet", "knowledge user",
+    "knowledge base", "local area network", "leverage", "matrices", "matrix", "methodology",
+    "middleware", "migration", "model", "moderator", "monitoring", "moratorium",
+    "neural-net", "open architecture", "open system", "orchestration", "paradigm",
+    "parallelism", "policy", "portal", "pricing structure", "process improvement",
+    "product", "productivity", "project", "projection", "protocol", "secured line",
+    "service-desk", "software", "solution", "standardization", "strategy", "structure",
+    "success", "superstructure", "support", "synergy", "system engine", "task-force",
+    "throughput", "time-frame", "toolset", "utilisation", "website", "workforce",
+  ]
+}
+
+///|
+fn faker_locale_bs_adjective() -> Array[String] {
+  [
+    "clicks-and-mortar", "value-added", "vertical", "proactive", "robust", "revolutionary",
+    "scalable", "leading-edge", "innovative", "intuitive", "strategic", "e-business",
+    "mission-critical", "sticky", "one-to-one", "24/7", "end-to-end", "global", "B2B",
+    "B2C", "granular", "frictionless", "virtual", "viral", "dynamic", "24/365", "best-of-breed",
+    "killer", "magnetic", "bleeding-edge", "web-enabled", "interactive", "dot-com",
+    "sexy", "back-end", "real-time", "efficient", "front-end", "distributed", "seamless",
+    "extensible", "turn-key", "world-class", "open-source", "cross-platform", "cross-media",
+    "synergistic", "bricks-and-clicks", "out-of-the-box", "enterprise", "integrated",
+    "impactful", "wireless", "transparent", "next-generation", "cutting-edge", "user-centric",
+    "visionary", "customized", "ubiquitous", "plug-and-play", "collaborative", "compelling",
+    "holistic", "rich",
+  ]
+}
+
+///|
+fn faker_locale_bs_buzz() -> Array[String] {
+  [
+    "implement", "utilize", "integrate", "streamline", "optimize", "evolve", "transform",
+    "embrace", "enable", "orchestrate", "leverage", "reinvent", "aggregate", "architect",
+    "enhance", "incentivize", "morph", "empower", "envisioneer", "monetize", "harness",
+    "facilitate", "seize", "disintermediate", "synergize", "strategize", "deploy",
+    "brand", "grow", "target", "syndicate", "synthesize", "deliver", "mesh", "incubate",
+    "engage", "maximize", "benchmark", "expedite", "reintermediate", "whiteboard",
+    "visualize", "repurpose", "innovate", "scale", "unleash", "drive", "extend",
+    "engineer", "revolutionize", "generate", "exploit", "transition", "e-enable",
+    "iterate", "cultivate", "matrix", "productize", "redefine", "recontextualize",
+  ]
+}
+
+///|
+fn faker_locale_bs_noun() -> Array[String] {
+  [
+    "synergies", "web-readiness", "paradigms", "markets", "partnerships", "infrastructures",
+    "platforms", "initiatives", "channels", "eyeballs", "communities", "ROI", "solutions",
+    "e-tailers", "e-services", "action-items", "portals", "niches", "technologies",
+    "content", "vortals", "supply-chains", "convergence", "relationships", "architectures",
+    "interfaces", "e-markets", "e-commerce", "systems", "bandwidth", "infomediaries",
+    "models", "mindshare", "deliverables", "users", "schemas", "networks", "applications",
+    "metrics", "e-business", "functionalities", "experiences", "web services", "methodologies",
+    "blockchains",
+  ]
+}
+
+///|
+fn faker_locale_database_column() -> Array[String] {
+  [
+    "id", "title", "name", "email", "phone", "token", "group", "category", "password",
+    "comment", "avatar", "status", "createdAt", "updatedAt",
+  ]
+}
+
+///|
+fn faker_locale_database_type() -> Array[String] {
+  [
+    "int", "varchar", "text", "date", "datetime", "tinyint", "time", "timestamp",
+    "smallint", "mediumint", "bigint", "decimal", "float", "double", "real", "bit",
+    "boolean", "serial", "blob", "binary", "enum", "set", "geometry", "point",
+  ]
+}
+
+///|
+fn faker_locale_database_collation() -> Array[String] {
+  [
+    "utf8_unicode_ci", "utf8_general_ci", "utf8_bin", "ascii_bin", "ascii_general_ci",
+    "cp1250_bin", "cp1250_general_ci",
+  ]
+}
+
+///|
+fn faker_locale_database_engine() -> Array[String] {
+  ["InnoDB", "MyISAM", "MEMORY", "CSV", "BLACKHOLE", "ARCHIVE"]
+}
+
+///|
+fn faker_locale_month() -> Array[String] {
+  [
+    "January", "February", "March", "April", "May", "June", "July", "August", "September",
+    "October", "November", "December",
+  ]
+}
+
+///|
+fn faker_locale_weekday() -> Array[String] {
+  ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+}
+
+///|
+fn faker_locale_transaction_type() -> Array[String] {
+  ["deposit", "withdrawal", "payment", "invoice"]
+}
+
+///|
+fn faker_locale_lorem_word() -> Array[String] {
+  [
+    "alias", "consequatur", "aut", "perferendis", "sit", "voluptatem", "accusantium",
+    "doloremque", "aperiam", "eaque", "ipsa", "quae", "ab", "illo", "inventore",
+    "veritatis", "et", "quasi", "architecto", "beatae", "vitae", "dicta", "sunt",
+    "explicabo", "aspernatur", "aut", "odit", "aut", "fugit", "sed", "quia", "consequuntur",
+    "magni", "dolores", "eos", "qui", "ratione", "voluptatem", "sequi", "nesciunt",
+    "neque", "dolorem", "ipsum", "quia", "dolor", "sit", "amet", "consectetur", "adipisci",
+    "velit", "sed", "quia", "non", "numquam", "eius", "modi", "tempora", "incidunt",
+    "ut", "labore", "et", "dolore", "magnam", "aliquam", "quaerat", "voluptatem",
+    "ut", "enim", "ad", "minima", "veniam", "quis", "nostrum", "exercitationem",
+    "ullam", "corporis", "nemo", "enim", "ipsam", "voluptatem", "quia", "voluptas",
+    "sit", "suscipit", "laboriosam", "nisi", "ut", "aliquid", "ex", "ea", "commodi",
+    "consequatur", "quis", "autem", "vel", "eum", "iure", "reprehenderit", "qui",
+    "in", "ea", "voluptate", "velit", "esse", "quam", "nihil", "molestiae", "et",
+    "iusto", "odio", "dignissimos", "ducimus", "qui", "blanditiis", "praesentium",
+    "laudantium", "totam", "rem", "voluptatum", "deleniti", "atque", "corrupti",
+    "quos", "dolores", "et", "quas", "molestias", "excepturi", "sint", "occaecati",
+    "cupiditate", "non", "provident", "sed", "ut", "perspiciatis", "unde", "omnis",
+    "iste", "natus", "error", "similique", "sunt", "in", "culpa", "qui", "officia",
+    "deserunt", "mollitia", "animi", "id", "est", "laborum", "et", "dolorum", "fuga",
+    "et", "harum", "quidem", "rerum", "facilis", "est", "et", "expedita", "distinctio",
+    "nam", "libero", "tempore", "cum", "soluta", "nobis", "est", "eligendi", "optio",
+    "cumque", "nihil", "impedit", "quo", "porro", "quisquam", "est", "qui", "minus",
+    "id", "quod", "maxime", "placeat", "facere", "possimus", "omnis", "voluptas",
+    "assumenda", "est", "omnis", "dolor", "repellendus", "temporibus", "autem", "quibusdam",
+    "et", "aut", "consequatur", "vel", "illum", "qui", "dolorem", "eum", "fugiat",
+    "quo", "voluptas", "nulla", "pariatur", "at", "vero", "eos", "et", "accusamus",
+    "officiis", "debitis", "aut", "rerum", "necessitatibus", "saepe", "eveniet",
+    "ut", "et", "voluptates", "repudiandae", "sint", "et", "molestiae", "non", "recusandae",
+    "itaque", "earum", "rerum", "hic", "tenetur", "a", "sapiente", "delectus", "ut",
+    "aut", "reiciendis", "voluptatibus", "maiores", "doloribus", "asperiores", "repellat",
+  ]
+}
+
+///|
+fn faker_locale_currency_code() -> Array[String] {
+  [
+    "AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD", "AWG", "AZN", "BAM",
+    "BBD", "BDT", "BGN", "BHD", "BIF", "BMD", "BND", "BOB", "BRL", "BSD", "BWP",
+    "BYR", "BZD", "CAD", "CDF", "CHF", "CLP", "CNY", "COP", "CRC", "CUP", "CUC",
+    "CVE", "CZK", "DJF", "DKK", "DOP", "DZD", "EEK", "EGP", "ERN", "ETB", "EUR",
+    "FJD", "FKP", "GBP", "GEL", "GHS", "GIP", "GMD", "GNF", "GTQ", "GYD", "HKD",
+    "HNL", "HRK", "HTG", "HUF", "IDR", "ILS", "BTN", "INR", "IQD", "IRR", "ISK",
+    "JMD", "JOD", "JPY", "KES", "KGS", "KHR", "KMF", "KPW", "KRW", "KWD", "KYD",
+    "KZT", "LAK", "LBP", "LKR", "LRD", "LTL", "LVL", "LYD", "MAD", "MDL", "MGA",
+    "MKD", "MMK", "MNT", "MOP", "MRO", "MUR", "MVR", "MWK", "MXN", "MYR", "MZN",
+    "NGN", "NIO", "NOK", "NPR", "NZD", "OMR", "PAB", "PEN", "PGK", "PHP", "PKR",
+    "PLN", "PYG", "QAR", "RON", "RSD", "RUB", "RWF", "SAR", "SBD", "SCR", "SDG",
+    "SEK", "SGD", "SHP", "SLL", "SOS", "SRD", "STN", "SVC", "SYP", "SZL", "THB",
+    "TJS", "TMT", "TND", "TOP", "TRY", "TTD", "TWD", "TZS", "UAH", "UGX", "USD",
+    "UYU", "UZS", "VEF", "VND", "VUV", "WST", "XAF", "XAG", "XAU", "XBA", "XBB",
+    "XBC", "XBD", "XCD", "XDR", "XFU", "XOF", "XPD", "XPF", "XPT", "XTS", "YER",
+    "ZAR", "LSL", "NAD", "ZMK", "ZWL",
+  ]
+}
+
+///|
+fn faker_locale_currency_name() -> Array[String] {
+  [
+    "UAE Dirham", "Afghani", "Lek", "Armenian Dram", "Netherlands Antillian Guilder",
+    "Kwanza", "Argentine Peso", "Australian Dollar", "Aruban Guilder", "Azerbaijanian Manat",
+    "Convertible Marks", "Barbados Dollar", "Taka", "Bulgarian Lev", "Bahraini Dinar",
+    "Burundi Franc", "Bermudian Dollar (customarily known as Bermuda Dollar)", "Brunei Dollar",
+    "Boliviano boliviano", "Brazilian Real", "Bahamian Dollar", "Pula", "Belarussian Ruble",
+    "Belize Dollar", "Canadian Dollar", "Congolese Franc", "Swiss Franc", "Chilean Peso",
+    "Yuan Renminbi", "Colombian Peso", "Costa Rican Colon", "Cuban Peso", "Cuban Peso Convertible",
+    "Cape Verde Escudo", "Czech Koruna", "Djibouti Franc", "Danish Krone", "Dominican Peso",
+    "Algerian Dinar", "Kroon", "Egyptian Pound", "Nakfa", "Ethiopian Birr", "Euro",
+    "Fiji Dollar", "Falkland Islands Pound", "Pound Sterling", "Lari", "Cedi", "Gibraltar Pound",
+    "Dalasi", "Guinea Franc", "Quetzal", "Guyana Dollar", "Hong Kong Dollar", "Lempira",
+    "Croatian Kuna", "Gourde", "Forint", "Rupiah", "New Israeli Sheqel", "Bhutanese Ngultrum",
+    "Indian Rupee", "Iraqi Dinar", "Iranian Rial", "Iceland Krona", "Jamaican Dollar",
+    "Jordanian Dinar", "Yen", "Kenyan Shilling", "Som", "Riel", "Comoro Franc", "North Korean Won",
+    "Won", "Kuwaiti Dinar", "Cayman Islands Dollar", "Tenge", "Kip", "Lebanese Pound",
+    "Sri Lanka Rupee", "Liberian Dollar", "Lithuanian Litas", "Latvian Lats", "Libyan Dinar",
+    "Moroccan Dirham", "Moldovan Leu", "Malagasy Ariary", "Denar", "Kyat", "Tugrik",
+    "Pataca", "Ouguiya", "Mauritius Rupee", "Rufiyaa", "Kwacha", "Mexican Peso",
+    "Malaysian Ringgit", "Metical", "Naira", "Cordoba Oro", "Norwegian Krone", "Nepalese Rupee",
+    "New Zealand Dollar", "Rial Omani", "Balboa", "Nuevo Sol", "Kina", "Philippine Peso",
+    "Pakistan Rupee", "Zloty", "Guarani", "Qatari Rial", "New Leu", "Serbian Dinar",
+    "Russian Ruble", "Rwanda Franc", "Saudi Riyal", "Solomon Islands Dollar", "Seychelles Rupee",
+    "Sudanese Pound", "Swedish Krona", "Singapore Dollar", "Saint Helena Pound",
+    "Leone", "Somali Shilling", "Surinam Dollar", "Dobra", "El Salvador Colon", "Syrian Pound",
+    "Lilangeni", "Baht", "Somoni", "Manat", "Tunisian Dinar", "Pa'anga", "Turkish Lira",
+    "Trinidad and Tobago Dollar", "New Taiwan Dollar", "Tanzanian Shilling", "Hryvnia",
+    "Uganda Shilling", "US Dollar", "Peso Uruguayo", "Uzbekistan Sum", "Bolivar Fuerte",
+    "Dong", "Vatu", "Tala", "CFA Franc BEAC", "Silver", "Gold", "Bond Markets Units European Composite Unit (EURCO)",
+    "European Monetary Unit (E.M.U.-6)", "European Unit of Account 9(E.U.A.-9)",
+    "European Unit of Account 17(E.U.A.-17)", "East Caribbean Dollar", "SDR", "UIC-Franc",
+    "CFA Franc BCEAO", "Palladium", "CFP Franc", "Platinum", "Codes specifically reserved for testing purposes",
+    "Yemeni Rial", "Rand", "Lesotho Loti", "Namibia Dollar", "Zambian Kwacha", "Zimbabwe Dollar",
+  ]
+}
+
+///|
+fn faker_locale_currency_symbol() -> Array[String] {
+  [
+    "؋", "Lek", "ƒ", "$", "$", "ƒ", "ман", "KM", "$", "лв", "$", "$", "Bs",
+    "R$", "$", "P", "p.", "BZ$", "$", "CHF", "$", "¥", "$", "₡", "₱", "$", "Kč",
+    "kr", "RD$", "£", "€", "$", "£", "£", "£", "Q", "$", "$", "L", "kn", "Ft",
+    "Rp", "₪", "Nu", "₹", "﷼", "kr", "J$", "¥", "лв", "៛", "₩", "₩",
+    "$", "лв", "₭", "£", "₨", "$", "Lt", "Ls", "ден", "₮", "₨", "$",
+    "RM", "MT", "₦", "C$", "kr", "₨", "$", "﷼", "B/.", "S/.", "Php", "₨",
+    "zł", "Gs", "﷼", "lei", "Дин.", "руб", "﷼", "$", "₨", "kr", "$",
+    "£", "S", "$", "Db", "₡", "£", "฿", "₺", "TT$", "NT$", "₴", "$", "$U",
+    "лв", "Bs", "₫", "$", "﷼", "R", "N$",
+  ]
+}
+
+///|
+fn faker_locale_bank_account_name() -> Array[String] {
+  [
+    "Checking Account", "Savings Account", "Money Market Account", "Investment Account",
+    "Home Loan Account", "Credit Card Account", "Auto Loan Account", "Personal Loan Account",
+  ]
+}

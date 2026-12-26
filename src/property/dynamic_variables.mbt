@@ -193,6 +193,100 @@ fn DynamicVariables::dynamic_faker_value(
         "://" +
         self.dynamic_domain_name(),
       )
+    "$randomAbbreviation" =>
+      Some(self.dynamic_pick(faker_locale_abbreviation()))
+    "$randomAdjective" => Some(self.dynamic_pick(faker_locale_adjective()))
+    "$randomNoun" => Some(self.dynamic_pick(faker_locale_noun()))
+    "$randomVerb" => Some(self.dynamic_pick(faker_locale_verb()))
+    "$randomIngverb" => Some(self.dynamic_pick(faker_locale_ingverb()))
+    "$randomColor" => Some(self.dynamic_pick(faker_locale_color()))
+    "$randomDepartment" => Some(self.dynamic_pick(faker_locale_department()))
+    "$randomProductAdjective" =>
+      Some(self.dynamic_pick(faker_locale_product_adjective()))
+    "$randomProductMaterial" =>
+      Some(self.dynamic_pick(faker_locale_product_material()))
+    "$randomProduct" => Some(self.dynamic_pick(faker_locale_product()))
+    "$randomCompanySuffix" =>
+      Some(self.dynamic_pick(faker_locale_company_suffix()))
+    "$randomCatchPhraseAdjective" =>
+      Some(self.dynamic_pick(faker_locale_catch_phrase_adjective()))
+    "$randomCatchPhraseDescriptor" =>
+      Some(self.dynamic_pick(faker_locale_catch_phrase_descriptor()))
+    "$randomCatchPhraseNoun" =>
+      Some(self.dynamic_pick(faker_locale_catch_phrase_noun()))
+    "$randomBsAdjective" => Some(self.dynamic_pick(faker_locale_bs_adjective()))
+    "$randomBsBuzz" => Some(self.dynamic_pick(faker_locale_bs_buzz()))
+    "$randomBsNoun" => Some(self.dynamic_pick(faker_locale_bs_noun()))
+    "$randomDatabaseColumn" =>
+      Some(self.dynamic_pick(faker_locale_database_column()))
+    "$randomDatabaseType" =>
+      Some(self.dynamic_pick(faker_locale_database_type()))
+    "$randomDatabaseCollation" =>
+      Some(self.dynamic_pick(faker_locale_database_collation()))
+    "$randomDatabaseEngine" =>
+      Some(self.dynamic_pick(faker_locale_database_engine()))
+    "$randomMonth" => Some(self.dynamic_pick(faker_locale_month()))
+    "$randomWeekday" => Some(self.dynamic_pick(faker_locale_weekday()))
+    "$randomTransactionType" =>
+      Some(self.dynamic_pick(faker_locale_transaction_type()))
+    "$randomLoremWord" => Some(self.dynamic_pick(faker_locale_lorem_word()))
+    "$randomCurrencyCode" =>
+      Some(self.dynamic_pick(faker_locale_currency_code()))
+    "$randomCurrencyName" =>
+      Some(self.dynamic_pick(faker_locale_currency_name()))
+    "$randomCurrencySymbol" =>
+      Some(self.dynamic_pick(faker_locale_currency_symbol()))
+    "$randomBankAccountName" =>
+      Some(self.dynamic_pick(faker_locale_bank_account_name()))
+    "$randomProductName" =>
+      Some(
+        [
+          self.dynamic_pick(faker_locale_product_adjective()),
+          self.dynamic_pick(faker_locale_product_material()),
+          self.dynamic_pick(faker_locale_product()),
+        ].join(" "),
+      )
+    "$randomCatchPhrase" =>
+      Some(
+        [
+          self.dynamic_pick(faker_locale_catch_phrase_adjective()),
+          self.dynamic_pick(faker_locale_catch_phrase_descriptor()),
+          self.dynamic_pick(faker_locale_catch_phrase_noun()),
+        ].join(" "),
+      )
+    "$randomBs" =>
+      Some(
+        [
+          self.dynamic_pick(faker_locale_bs_buzz()),
+          self.dynamic_pick(faker_locale_bs_adjective()),
+          self.dynamic_pick(faker_locale_bs_noun()),
+        ].join(" "),
+      )
+    "$randomCompanyName" => {
+      let format = self.dynamic_integer(3)
+      let first = self.dynamic_pick(faker_locale_last_name())
+      match format {
+        0 =>
+          Some(first + " " + self.dynamic_pick(faker_locale_company_suffix()))
+        1 => Some(first + " - " + self.dynamic_pick(faker_locale_last_name()))
+        _ =>
+          Some(
+            first +
+            ", " +
+            self.dynamic_pick(faker_locale_last_name()) +
+            " and " +
+            self.dynamic_pick(faker_locale_last_name()),
+          )
+      }
+    }
+    "$randomBankAccount" =>
+      Some(zero_pad_decimal(self.dynamic_integer(100000000), 8))
+    "$randomCreditCardMask" =>
+      Some(zero_pad_decimal(self.dynamic_integer(10000), 4))
+    "$randomPrice" => {
+      let cents = self.dynamic_integer(100001)
+      Some((cents / 100).to_string() + "." + zero_pad_decimal(cents % 100, 2))
+    }
     "$randomImageDataUri" => Some(self.dynamic_image_data_uri())
     _ =>
       match dynamic_faker_samples(key) {

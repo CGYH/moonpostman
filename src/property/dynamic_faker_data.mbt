@@ -7,19 +7,7 @@
 ///|
 fn dynamic_faker_samples(key : String) -> Array[String]? {
   match key {
-    "$randomAbbreviation" =>
-      Some([
-        "HTTP", "USB", "JSON", "RSS", "CSS", "SQL", "SMTP", "JBOD", "ADP", "XSS",
-        "COM", "GB", "IB", "THX", "HDD", "TCP", "SCSI", "PNG", "SSL", "AI", "SDD",
-        "XML", "PCI", "EXE",
-      ])
     "$randomAbstractImage" => Some(["http://placeimg.com/640/480/abstract"])
-    "$randomAdjective" =>
-      Some([
-        "cross-platform", "redundant", "virtual", "optical", "solid state", "open-source",
-        "online", "haptic", "wireless", "bluetooth", "mobile", "multi-byte", "neural",
-        "1080p", "primary", "auxiliary", "digital", "back-end",
-      ])
     "$randomAlphaNumeric" =>
       Some([
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e",
@@ -45,13 +33,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "https://cloudflare-ipfs.com/ipfs/Qmd3W5DuhgHirLHGVixi6V76LhCkZUz6pnFt5AJBiyvHye/avatar/55.jpg",
         "https://avatars.githubusercontent.com/u/56011071", "https://avatars.githubusercontent.com/u/14719561",
       ])
-    "$randomBankAccount" =>
-      Some([
-        "85343789", "98102970", "62773226", "28381325", "27548710", "89568516", "01165193",
-        "31037503", "89156753", "88203094", "23108180", "56570218", "93822671", "42630366",
-        "86702355", "39305379", "43823555", "74369043", "20110153", "43665751", "99173352",
-        "22234294", "61722605", "35811864",
-      ])
     "$randomBankAccountBic" =>
       Some([
         "RHEASOP1", "RDPIGBD1", "MSCESIB1", "XBMIGGW1799", "NFTICFN1", "OTFOTKM1",
@@ -70,11 +51,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "QA25VLBJ575HO243Q11347M465EJ2", "KZ63006L648896871639", "KW04QISD049063D92O3J7JM07388D2",
         "SI46421060004000748", "BH02OGFV419IV9281155Q7", "SI98230878762047220",
       ])
-    "$randomBankAccountName" =>
-      Some([
-        "Investment Account", "Auto Loan Account", "Home Loan Account", "Savings Account",
-        "Personal Loan Account", "Checking Account", "Credit Card Account", "Money Market Account",
-      ])
     "$randomBitcoin" =>
       Some([
         "3WeSV3sQqYvTPZJrWVEWtjgim71uT", "1BU7Rk9x8K2JV5YgmDoB7YSaNB", "17MS76XMzVae9sUEyT7SdXyGNW",
@@ -86,87 +62,9 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "3icFVUhSvN2S4xTSLEnevRRcTUHBQz3i", "1phWH8gNNGVRzTgWfmLr78vQJfMsK7GX", "1ZHTVhiy9qvqeGbTqyjJ6HR6AMkbuANS3",
         "3GsFXuY3kbWQJ9qNLhbBw9664x", "15MPo1Lc16P7sK4fU3MWu2h6TXk", "36AFshdFAnm13mMLohyRCYLue",
       ])
-    "$randomBs" =>
-      Some([
-        "syndicate proactive web services", "transform killer infrastructures", "syndicate global channels",
-        "deploy ubiquitous convergence", "seize web-enabled markets", "synergize web-enabled functionalities",
-        "productize best-of-breed infomediaries", "engineer leading-edge ROI", "integrate customized blockchains",
-        "engineer interactive channels", "extend compelling convergence", "monetize 24/7 e-services",
-        "whiteboard transparent systems", "synthesize next-generation blockchains",
-        "facilitate front-end systems", "unleash world-class methodologies", "extend cross-media mindshare",
-        "scale e-business partnerships", "expedite granular content", "repurpose value-added content",
-        "scale bricks-and-clicks systems", "evolve granular technologies", "recontextualize plug-and-play deliverables",
-        "cultivate plug-and-play eyeballs",
-      ])
-    "$randomBsAdjective" =>
-      Some([
-        "visionary", "end-to-end", "user-centric", "B2B", "plug-and-play", "robust",
-        "integrated", "scalable", "front-end", "value-added", "bricks-and-clicks",
-        "frictionless", "interactive", "dynamic", "vertical", "distributed", "extensible",
-        "best-of-breed", "world-class", "efficient", "proactive", "ubiquitous", "innovative",
-        "open-source",
-      ])
-    "$randomBsBuzz" =>
-      Some([
-        "visualize", "synthesize", "iterate", "reinvent", "redefine", "drive", "streamline",
-        "architect", "engage", "utilize", "extend", "generate", "target", "incentivize",
-        "monetize", "evolve", "enhance", "leverage", "expedite", "cultivate", "maximize",
-        "syndicate", "envisioneer", "e-enable",
-      ])
-    "$randomBsNoun" =>
-      Some([
-        "web-readiness", "mindshare", "niches", "synergies", "initiatives", "e-commerce",
-        "deliverables", "eyeballs", "e-markets", "systems", "markets", "bandwidth",
-        "platforms", "supply-chains", "architectures", "infomediaries", "infrastructures",
-        "e-business", "users", "models", "methodologies", "e-tailers", "convergence",
-        "solutions",
-      ])
     "$randomBusinessImage" => Some(["http://placeimg.com/640/480/business"])
-    "$randomCatchPhrase" =>
-      Some([
-        "Fundamental 5th generation array", "User-friendly human-resource encryption",
-        "Advanced radical migration", "Synchronised system-worthy solution", "Programmable human-resource core",
-        "Self-enabling 24 hour standardization", "Automated value-added success",
-        "Phased 4th generation array", "Proactive local archive", "Switchable clear-thinking flexibility",
-        "Customer-focused logistical project", "Public-key cohesive throughput",
-        "Persevering stable open system", "Balanced zero defect process improvement",
-        "Sharable incremental help-desk", "Configurable non-volatile strategy", "Inverse optimal array",
-        "Robust analyzing product", "Optional background secured line", "Implemented neutral time-frame",
-        "Proactive responsive project", "Ergonomic actuating moratorium", "User-centric non-volatile project",
-        "Proactive bandwidth-monitored model",
-      ])
-    "$randomCatchPhraseAdjective" =>
-      Some([
-        "Enterprise-wide", "Operative", "Fundamental", "Object-based", "Networked",
-        "Synchronised", "Face to face", "Optional", "Versatile", "Synergized", "Optimized",
-        "Reverse-engineered", "Integrated", "Enhanced", "Profound", "Managed", "Multi-layered",
-        "Organized", "Implemented", "Virtual", "User-centric", "Polarised", "Fully-configurable",
-        "Customizable",
-      ])
-    "$randomCatchPhraseDescriptor" =>
-      Some([
-        "motivating", "multimedia", "user-facing", "local", "holistic", "4th generation",
-        "encompassing", "modular", "zero defect", "leading edge", "24 hour", "interactive",
-        "methodical", "multi-state", "analyzing", "neutral", "stable", "transitional",
-        "systematic", "object-oriented", "secondary", "even-keeled", "6th generation",
-        "context-sensitive",
-      ])
-    "$randomCatchPhraseNoun" =>
-      Some([
-        "extranet", "artificial intelligence", "architecture", "capability", "groupware",
-        "workforce", "info-mediaries", "forecast", "Graphic Interface", "encoding",
-        "access", "time-frame", "migration", "focus group", "strategy", "model",
-        "frame", "open system", "service-desk", "secured line", "framework", "flexibility",
-        "adapter", "matrices",
-      ])
     "$randomCatsImage" => Some(["http://placeimg.com/640/480/cats"])
     "$randomCityImage" => Some(["http://placeimg.com/640/480/city"])
-    "$randomColor" =>
-      Some([
-        "cyan", "purple", "orange", "magenta", "indigo", "black", "teal", "sky blue",
-        "white", "olive", "silver", "fuchsia", "yellow", "blue", "maroon", "azure",
-        "salmon", "orchid", "plum", "green", "gold", "ivory", "lime", "pink",
-      ])
     "$randomCommonFileExt" =>
       Some([
         "wav", "html", "mp4", "pdf", "gif", "mp2a", "mp4v", "htm", "png", "mpg4",
@@ -185,68 +83,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
       ])
     "$randomCommonFileType" =>
       Some(["text", "image", "application", "video", "audio"])
-    "$randomCompanyName" =>
-      Some([
-        "Pollich - Fay", "Ernser - Conn", "Veum, Zemlak and Green", "Kihn, Goldner and Stiedemann",
-        "Heidenreich - Kunze", "Kohler Inc", "Dickinson - Runolfsson", "Haag, Cruickshank and Maggio",
-        "Swift and Sons", "Maggio - Kerluke", "Muller Inc", "Breitenberg - Gutkowski",
-        "Monahan - Zulauf", "Kuhic Group", "Dietrich - Muller", "Predovic and Sons",
-        "Bahringer, Hermann and Windler", "Raynor - Fahey", "Littel, Goodwin and Moen",
-        "Sporer Group", "Mayer - Langosh", "Bradtke - Cormier", "Borer - Bradtke",
-        "Dietrich LLC",
-      ])
-    "$randomCompanySuffix" => Some(["LLC", "Inc", "and Sons", "Group"])
-    "$randomCreditCardMask" =>
-      Some([
-        "9504", "7936", "5099", "1686", "4980", "3370", "2925", "3470", "1599", "1086",
-        "8914", "5430", "0379", "3594", "2181", "3397", "8952", "0566", "3972", "1481",
-        "5045", "1567", "7498", "0138",
-      ])
-    "$randomCurrencyCode" =>
-      Some([
-        "BHD", "BMD", "CUC", "AFN", "SHP", "MDL", "TZS", "BIF", "GBP", "KMF", "AED",
-        "XBC", "XFU", "TWD", "GIP", "XAU", "BRL", "SLL", "BWP", "LKR", "TJS", "HTG",
-        "NPR", "KPW",
-      ])
-    "$randomCurrencyName" =>
-      Some([
-        "European Unit of Account 9(E.U.A.-9)", "Kyat", "Belize Dollar", "Azerbaijanian Manat",
-        "El Salvador Colon", "CFA Franc BCEAO", "Algerian Dinar", "Afghani", "Quetzal",
-        "Peso Uruguayo", "Canadian Dollar", "New Leu", "Guarani", "Burundi Franc",
-        "Armenian Dram", "Tanzanian Shilling", "Leone", "Boliviano boliviano", "Kuwaiti Dinar",
-        "UIC-Franc", "Nepalese Rupee", "Nuevo Sol", "Bulgarian Lev", "Lebanese Pound",
-      ])
-    "$randomCurrencySymbol" =>
-      Some([
-        "₡", "руб", "NT$", "£", "$U", "₨", "zł", "$", "Дин.", "₫",
-        "Ls", "¥", "Bs", "TT$", "ман", "B/.", "₩", "ƒ", "₮", "R", "KM",
-        "lei", "kr", "лв",
-      ])
-    "$randomDatabaseCollation" =>
-      Some([
-        "cp1250_general_ci", "utf8_general_ci", "ascii_bin", "cp1250_bin", "ascii_general_ci",
-        "utf8_bin", "utf8_unicode_ci",
-      ])
-    "$randomDatabaseColumn" =>
-      Some([
-        "avatar", "password", "createdAt", "email", "group", "comment", "category",
-        "title", "name", "status", "id", "updatedAt", "token", "phone",
-      ])
-    "$randomDatabaseEngine" =>
-      Some(["CSV", "ARCHIVE", "MEMORY", "InnoDB", "BLACKHOLE", "MyISAM"])
-    "$randomDatabaseType" =>
-      Some([
-        "float", "bit", "int", "smallint", "timestamp", "real", "set", "tinyint",
-        "serial", "double", "datetime", "text", "time", "geometry", "blob", "point",
-        "varchar", "mediumint", "date", "boolean", "binary", "decimal", "enum", "bigint",
-      ])
-    "$randomDepartment" =>
-      Some([
-        "Clothing", "Electronics", "Industrial", "Computers", "Games", "Beauty",
-        "Outdoors", "Automotive", "Movies", "Books", "Jewelery", "Kids", "Music",
-        "Tools", "Health", "Sports", "Grocery", "Shoes", "Baby", "Garden", "Toys",
-        "Home",
-      ])
     "$randomDirectoryPath" =>
       Some([
         "/Applications", "/bin", "/boot", "/boot/defaults", "/dev", "/etc", "/etc/defaults",
@@ -301,12 +137,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20baseProfile%3D%22full%22%20width%3D%22undefined%22%20height%3D%22undefined%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22grey%22%2F%3E%3Ctext%20x%3D%22NaN%22%20y%3D%22NaN%22%20font-size%3D%2220%22%20alignment-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22white%22%3Eundefinedxundefined%3C%2Ftext%3E%3C%2Fsvg%3E",
       ])
     "$randomImageUrl" => Some(["http://placeimg.com/640/480"])
-    "$randomIngverb" =>
-      Some([
-        "parsing", "quantifying", "calculating", "overriding", "hacking", "synthesizing",
-        "bypassing", "navigating", "compressing", "backing up", "copying", "generating",
-        "transmitting", "programming", "connecting", "indexing",
-      ])
     "$randomLocale" =>
       Some([
         "ny", "ga", "ms", "bg", "ps", "bn", "mr", "su", "sr", "ht", "et", "my", "zu",
@@ -457,13 +287,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Asperiores porro quo eum quod eos.\nNihil delectus fuga aspernatur sunt ut.\nEt adipisci repellat laborum rem.\nAut laudantium perspiciatis.\nEt odio consequatur consectetur harum quis sed quam atque natus.",
         "Hic doloribus debitis qui quae amet eos. Laborum quo veritatis qui. Praesentium mollitia commodi animi quo accusamus. Laborum ut maxime molestias sint consequatur commodi veniam. Aut et harum in.\n \rEos saepe commodi. Aliquam consequatur quae ipsa. Quia commodi voluptates provident dolores voluptatum incidunt voluptatem.\n \rSequi debitis iure quia. Fuga minima qui sit sit praesentium quia qui. Voluptas modi accusantium asperiores nobis est amet aperiam. Omnis ratione magni unde ex. Consectetur fugiat accusantium. Iure tenetur temporibus corporis et sit ea.",
       ])
-    "$randomLoremWord" =>
-      Some([
-        "commodi", "consectetur", "accusamus", "dolores", "vitae", "autem", "et",
-        "atque", "ipsum", "aut", "alias", "quis", "aliquam", "nesciunt", "suscipit",
-        "corrupti", "voluptatem", "eaque", "quidem", "voluptas", "deleniti", "eos",
-        "repudiandae", "sed",
-      ])
     "$randomLoremWords" =>
       Some([
         "tempora natus quasi", "ut praesentium et", "voluptatem ratione et", "consequuntur ipsa omnis",
@@ -486,20 +309,8 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "application/vnd.stardivision.draw", "application/pdf", "application/wita",
         "text/vnd.latex-z", "image/vnd.fpx",
       ])
-    "$randomMonth" =>
-      Some([
-        "September", "May", "April", "February", "June", "December", "March", "October",
-        "August", "July", "November", "January",
-      ])
     "$randomNatureImage" => Some(["http://placeimg.com/640/480/nature"])
     "$randomNightlifeImage" => Some(["http://placeimg.com/640/480/nightlife"])
-    "$randomNoun" =>
-      Some([
-        "protocol", "panel", "array", "monitor", "driver", "firewall", "transmitter",
-        "microchip", "program", "port", "interface", "system", "bus", "alarm", "circuit",
-        "pixel", "hard drive", "card", "application", "bandwidth", "capacitor", "sensor",
-        "feed", "matrix",
-      ])
     "$randomPassword" =>
       Some([
         "PnBNkXY5Naduq7x", "NtZWgtJ9QqNRgG0", "tW3fwuElQzUpHxB", "2Ve8Ci0EydGB5ju",
@@ -534,40 +345,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Use the mobile TCP port, then you can program the solid state transmitter!",
         "I'll connect the auxiliary IB microchip, that should matrix the XML matrix!",
       ])
-    "$randomPrice" =>
-      Some([
-        "112.98", "223.33", "104.32", "427.33", "24.22", "947.72", "962.38", "717.08",
-        "286.56", "318.25", "112.80", "176.36", "912.16", "293.18", "46.78", "569.72",
-        "329.72", "522.21", "315.19", "415.52", "48.11", "354.18", "441.69", "271.76",
-      ])
-    "$randomProduct" =>
-      Some([
-        "Gloves", "Chicken", "Fish", "Hat", "Ball", "Tuna", "Shoes", "Mouse", "Car",
-        "Chair", "Computer", "Shirt", "Pants", "Bike", "Towels", "Keyboard", "Soap",
-        "Salad", "Chips", "Sausages", "Pizza", "Table", "Bacon", "Cheese",
-      ])
-    "$randomProductAdjective" =>
-      Some([
-        "Fantastic", "Gorgeous", "Ergonomic", "Intelligent", "Refined", "Awesome",
-        "Licensed", "Small", "Tasty", "Unbranded", "Handcrafted", "Handmade", "Practical",
-        "Incredible", "Rustic", "Generic", "Sleek",
-      ])
-    "$randomProductMaterial" =>
-      Some([
-        "Concrete", "Rubber", "Fresh", "Granite", "Wooden", "Metal", "Plastic", "Frozen",
-        "Soft", "Steel", "Cotton",
-      ])
-    "$randomProductName" =>
-      Some([
-        "Practical Concrete Keyboard", "Refined Plastic Shirt", "Small Wooden Ball",
-        "Unbranded Soft Table", "Awesome Metal Gloves", "Intelligent Plastic Soap",
-        "Incredible Soft Tuna", "Incredible Soft Keyboard", "Incredible Plastic Computer",
-        "Licensed Soft Shoes", "Ergonomic Metal Salad", "Sleek Granite Bike", "Unbranded Granite Chicken",
-        "Refined Frozen Mouse", "Unbranded Wooden Ball", "Practical Concrete Bacon",
-        "Small Plastic Hat", "Sleek Plastic Table", "Fantastic Plastic Fish", "Ergonomic Steel Tuna",
-        "Unbranded Rubber Chips", "Practical Wooden Table", "Practical Plastic Chips",
-        "Handmade Soft Keyboard",
-      ])
     "$randomSportsImage" => Some(["http://placeimg.com/640/480/sports"])
     "$randomStreetAddress" =>
       Some([
@@ -579,8 +356,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "1741 Bernard Locks", "37470 Smitham Viaduct", "5025 VonRueden Inlet", "4317 Nicolas Path",
         "994 George Station",
       ])
-    "$randomTransactionType" =>
-      Some(["payment", "withdrawal", "invoice", "deposit"])
     "$randomTransportImage" => Some(["http://placeimg.com/640/480/transport"])
     "$randomUserAgent" =>
       Some([
@@ -605,16 +380,6 @@ fn dynamic_faker_samples(key : String) -> Array[String]? {
         "Opera/11.29 (Windows NT 5.0; U; HE Presto/2.9.171 Version/12.00)", "Mozilla/5.0 (compatible; MSIE 8.0; Windows NT 5.1; Trident/3.0)",
         "Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 5.2; Trident/5.1; .NET CLR 3.2.95640.4)",
         "Mozilla/5.0 (Windows; U; Windows NT 5.2) AppleWebKit/538.2.0 (KHTML, like Gecko) Chrome/15.0.859.0 Safari/538.2.0",
-      ])
-    "$randomVerb" =>
-      Some([
-        "back up", "transmit", "compress", "connect", "reboot", "synthesize", "hack",
-        "copy", "parse", "input", "index", "bypass", "calculate", "program", "generate",
-        "navigate", "quantify", "override",
-      ])
-    "$randomWeekday" =>
-      Some([
-        "Wednesday", "Tuesday", "Thursday", "Monday", "Saturday", "Friday", "Sunday",
       ])
     "$randomWord" =>
       Some([

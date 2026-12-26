@@ -1717,3 +1717,99 @@ test "V1 host randomInt progresses even within the same clock tick" {
     msg="host random source must not collapse to one value per millisecond",
   )
 }
+
+///|
+test "V2 pinned finite Faker domains cover every locale index" {
+  for
+    (key, count, unique, first, last) in [
+      ("$randomAbbreviation", 29, 29, "TCP", "JBOD"),
+      ("$randomAdjective", 18, 18, "auxiliary", "mobile"),
+      ("$randomNoun", 24, 24, "driver", "matrix"),
+      ("$randomVerb", 18, 18, "back up", "parse"),
+      ("$randomIngverb", 16, 16, "backing up", "parsing"),
+      ("$randomColor", 31, 31, "red", "silver"),
+      ("$randomDepartment", 22, 22, "Books", "Industrial"),
+      ("$randomProductAdjective", 17, 17, "Small", "Tasty"),
+      ("$randomProductMaterial", 11, 11, "Steel", "Frozen"),
+      ("$randomProduct", 24, 24, "Chair", "Chips"),
+      ("$randomCompanySuffix", 4, 4, "Inc", "Group"),
+      ("$randomCatchPhraseAdjective", 100, 100, "Adaptive", "Vision-oriented"),
+      ("$randomCatchPhraseDescriptor", 101, 101, "24 hour", "zero tolerance"),
+      ("$randomCatchPhraseNoun", 104, 104, "ability", "workforce"),
+      ("$randomBsAdjective", 65, 65, "clicks-and-mortar", "rich"),
+      ("$randomBsBuzz", 60, 60, "implement", "recontextualize"),
+      ("$randomBsNoun", 45, 45, "synergies", "blockchains"),
+      ("$randomDatabaseColumn", 14, 14, "id", "updatedAt"),
+      ("$randomDatabaseType", 24, 24, "int", "point"),
+      ("$randomDatabaseCollation", 7, 7, "utf8_unicode_ci", "cp1250_general_ci"),
+      ("$randomDatabaseEngine", 6, 6, "InnoDB", "ARCHIVE"),
+      ("$randomMonth", 12, 12, "January", "December"),
+      ("$randomWeekday", 7, 7, "Sunday", "Saturday"),
+      ("$randomTransactionType", 4, 4, "deposit", "invoice"),
+      ("$randomLoremWord", 249, 182, "alias", "repellat"),
+      ("$randomCurrencyCode", 170, 170, "AED", "ZWL"),
+      ("$randomCurrencyName", 170, 170, "UAE Dirham", "Zimbabwe Dollar"),
+      ("$randomCurrencySymbol", 108, 62, "؋", "N$"),
+      (
+        "$randomBankAccountName", 8, 8, "Checking Account", "Personal Loan Account",
+      ),
+    ] {
+    let values : Map[String, Bool] = Map([])
+    for i in 0..<count {
+      let source = @property.DynamicVariables::with_generators(
+        fn() { 0L },
+        fn() { (i.to_double() + 0.5) / count.to_double() },
+        fn() { "unused" },
+      )
+      let value = source.lookup(key).unwrap()
+      if i == 0 {
+        assert_eq(value, first, msg=key)
+      }
+      if i == count - 1 {
+        assert_eq(value, last, msg=key)
+      }
+      values.set(value, true)
+    }
+    assert_eq(values.length(), unique, msg=key)
+  }
+}
+
+///|
+test "V2 company commerce and financial compositions are generated" {
+  let first = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.0 },
+    fn() { "unused" },
+  )
+  let last = @property.DynamicVariables::with_generators(
+    fn() { 0L },
+    fn() { 0.9999999999999999 },
+    fn() { "unused" },
+  )
+  assert_eq(first.lookup("$randomProductName"), Some("Small Steel Chair"))
+  assert_eq(last.lookup("$randomProductName"), Some("Tasty Frozen Chips"))
+  assert_eq(first.lookup("$randomCompanyName"), Some("Abbott Inc"))
+  assert_eq(
+    last.lookup("$randomCompanyName"),
+    Some("Zulauf, Zulauf and Zulauf"),
+  )
+  assert_eq(first.lookup("$randomBankAccount"), Some("00000000"))
+  assert_eq(last.lookup("$randomBankAccount"), Some("99999999"))
+  assert_eq(first.lookup("$randomCreditCardMask"), Some("0000"))
+  assert_eq(last.lookup("$randomCreditCardMask"), Some("9999"))
+  assert_eq(first.lookup("$randomPrice"), Some("0.00"))
+  assert_eq(last.lookup("$randomPrice"), Some("1000.00"))
+  assert_eq(
+    first.lookup("$randomCatchPhrase"),
+    Some("Adaptive 24 hour ability"),
+  )
+  assert_eq(
+    last.lookup("$randomCatchPhrase"),
+    Some("Vision-oriented zero tolerance workforce"),
+  )
+  assert_eq(
+    first.lookup("$randomBs"),
+    Some("implement clicks-and-mortar synergies"),
+  )
+  assert_eq(last.lookup("$randomBs"), Some("recontextualize rich blockchains"))
+}

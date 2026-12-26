@@ -100,12 +100,17 @@ Postman Collection 5.3.1 `lib/superstring/dynamic-variables.js` (Apache-2.0;
 reference license below). Phone, IPv4/IPv6, MAC, RGB and coordinate generation
 now implements the relevant Faker 5.5.3 formats and numeric ranges using
 injected random values, without JS runtime code. The full English name,
-country, city, street, job-title and email/domain definitions are vendored in
+country, city, street, job-title, email/domain, commerce, company, hacker,
+database, month/weekday, finance and lorem word definitions are vendored in
 `src/property/dynamic_faker_locale_data.mbt`, reproducibly extracted from
 Faker 5.5.3 by `.github/scripts/generate-faker-locale.cjs`; the source ordering
 and duplicate entries are preserved for selection probabilities. City, street,
 full-name, username, email, domain, URL and job-title composition follows the
-corresponding default upstream generator branches. UUID, boolean, semver,
+corresponding default upstream generator branches. Company and product names,
+catch phrases, business slogans, account numbers, credit card masks, and prices
+are also composed from the source formats or full numeric ranges. Currency
+symbols select from non-empty source entries, retaining duplicate weights.
+UUID, boolean, semver,
 locale, avatar and date keys also use injected sources. No JS runtime
 or Faker package is linked at runtime. Date text uses a UTC `GMT+0000`
 Date.toString shape because MoonBit core has no local-timezone API.
