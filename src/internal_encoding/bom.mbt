@@ -82,13 +82,13 @@ pub fn decode_auto(
 /// 为什么是独立类型而不是 `Decoder` 本身：BOM 未定案前必须缓冲字节、定案后要换成
 /// BOM 指示的解码器，这要求改 `Decoder` 的字段；而 `Decoder` 已承载 175 项测试与 CLI，
 /// 为了把回归风险压到零，这里用独立类型承担「先嗅探、后转交」这一段生命周期。
-pub struct AutoDecoder {
+struct AutoDecoder {
   /// 定案前的回退编码（规范名）。
-  priv fallback : String
+  fallback : String
   /// 定案前缓冲的字节；`inner` 一旦为 `Some` 即不再使用。
-  priv pending : Array[Byte]
+  pending : Array[Byte]
   /// 定案后的实际解码器；`None` 表示 BOM 尚未定案。
-  priv mut inner : Decoder?
+  mut inner : Decoder?
 }
 
 ///|

@@ -33,7 +33,7 @@ pub extend EncodingError with @moonbitlang/core/debug.Debug::{to_repr}
 /// 解码器内部状态：单字节表驱动（x-user-defined 也合成一张表走这条通路）、
 /// 中文多字节状态机（GBK/gb18030 共用——规范规定 GBK 的解码器就是 gb18030 的
 /// 解码器）、日文/韩文状态机、UTF 状态机，以及 replacement 的一次性错误状态。
-enum DecoderState {
+priv enum DecoderState {
   SingleByte(Array[Int32])
   Chinese(ChineseState)
   Big5(LeadState)
@@ -49,8 +49,8 @@ enum DecoderState {
 ///|
 /// 流式解码器：`consume` 逐块喂入字节，`finish` 冲刷结尾。
 /// 字段私有：可解码的编码在构造时已解析成状态，放开写会让外部破坏状态。
-pub struct Decoder {
-  priv state : DecoderState
+struct Decoder {
+  state : DecoderState
 }
 
 ///|
